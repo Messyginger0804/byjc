@@ -22,9 +22,6 @@ const nextConfig = withBundleAnalyzer({
       pathname: '/**',
     })),
   },
-  experimental: {
-    optimizePackageImports: [],
-  },
   async redirects() {
     return [
       {
