@@ -3,38 +3,19 @@ import Categories from "@/components/Blog/Categories";
 import { slug } from "github-slugger";
 import { DEFAULT_BLOG_TAG } from "@/lib/blogPresentation";
 import siteMetadata from "@/utils/metaData";
-import db from "@/lib/drizzle";
-import { blogs } from "../../../../db/schema.js";
-import { eq, and, lte, desc, sql } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { unstable_cache } from "next/cache";
+import { getPublishedBlogs } from "@/lib/queries/blogs";
+import { BLOG_CACHE_TAG } from "@/lib/revalidateBlogs";
 import JsonLd from "@/components/JsonLd";
 import { Reveal } from "@/components/Motion";
 
-export const revalidate = 60;
 // PostgreSQL is a runtime dependency; do not require it while building an image.
+// force-dynamic ignores route-level `revalidate`, so the list is cached explicitly (lazily, at request time)
+// for 60 seconds and refreshed on demand through the shared blogs tag (src/lib/revalidateBlogs.js).
 export const dynamic = 'force-dynamic';
 
-async function getBlogs() {
-    const rows = await db.select({
-        id: blogs.id,
-        title: blogs.title,
-        description: blogs.description,
-        slug: blogs.slug,
-        author: blogs.author,
-        tags: blogs.tags,
-        image_url: blogs.image_url,
-        published_at: blogs.published_at,
-        updated_at: blogs.updated_at,
-        is_published: blogs.is_published,
-        featured_slot: blogs.featured_slot,
-    }).from(blogs).where(
-        and(eq(blogs.is_published, true), lte(blogs.published_at, sql`NOW()`))
-    ).orderBy(desc(blogs.published_at));
-
-    return rows.map(row => ({
-        ...row,
-        tags: Array.isArray(row.tags) ? row.tags : [],
-    }));
-}
+const getCachedBlogs = unstable_cache(() => getPublishedBlogs(500), ['categories-list'], { revalidate: 60, tags: [BLOG_CACHE_TAG] });
 
 export async function generateMetadata({ params }) {
     const { slug: categorySlug } = await params;
@@ -72,7 +53,7 @@ export async function generateMetadata({ params }) {
 
 export default async function CategoryPage({ params }) {
     const { slug: categorySlug } = await params;
-    const allBlogs = await getBlogs();
+    const allBlogs = await getCachedBlogs();
 
     const allCategories = ["all"];
     const filteredBlogs = allBlogs.filter((blog) => {
@@ -86,6 +67,9 @@ export default async function CategoryPage({ params }) {
             return slugged === categorySlug;
         });
     });
+
+    // "Unknown" means no published post carries the category; "all" always exists, even before the first post.
+    if (categorySlug !== "all" && !allCategories.includes(categorySlug)) notFound();
 
     return (
         <div className="pb-24">
