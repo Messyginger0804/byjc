@@ -9,6 +9,7 @@ Format: signature, cause, fix, date. Policies and quirks that are not failures l
 - Fix: regenerate the lockfile with npm 10 (`npx -y npm@10 install`), then prove it with a clean `npm ci` on npm 10 (and on npm 11, which also accepts it). Done for the dependency update branch of 2026-12-08 with npm 10.9.11.
 - Tried and failed: nothing. A Dependabot recreate or rebase is not expected to help, because it builds the lockfile the same way (not tested).
 - Status: fixed for that lockfile. The mismatch between local or Dependabot npm 11 and CI's npm 10 remains until CI's Node version changes.
+- Update 2026-12-08: `engines.node`, the CI and Lighthouse workflows and the Docker images moved to Node 26 (npm 11). With npm 10 gone from CI the cause above no longer applies to CI. Expected status once that change is merged: no longer reproducible in CI; keep a lockfile that `npm ci` accepts on npm 11 (generate it with npm 11). Not yet confirmed by a CI run on Node 26.
 - Date: 2026-12-08
 
 ## rate_limit.table_missing
