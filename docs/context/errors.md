@@ -18,3 +18,10 @@ Format: signature, cause, fix, date. Policies and quirks that are not failures l
 - Fix: Next 16.5.1, and the fonts are self-hosted with `next/font/local` (`src/app/fonts/`), so the build makes no request to Google.
 - Tried and failed: nothing. Re-running the build only helps by chance; a checkout that keeps failing needs its `.next` directory removed.
 - Date: 2026-12-08
+
+## Minified React error #418 (args HTML) on the live home page
+- Signature: `Minified React error #418; visit https://react.dev/errors/418?args[]=HTML`, logged on `/` only (Lighthouse mobile run, 2026-12-07, Next 16.4.2).
+- Status: not reproduced. Not seen on production builds of this branch (Next 16.5.1) or of main, nor in `next dev`, under a phone viewport, Chicago and Tokyo time zones, de-DE locale, dark scheme with and without a stored theme, reduced motion, cold load and client navigation, seeded and empty database, CPU x6 with slow network, and a local Lighthouse run. `e2e/home.spec.js` guards the home page against it.
+- Tried and failed: date formatting. The post dates on `/` are rendered by a server component, so they reach the browser as finished text and are not formatted again on the client.
+- Next step: load the live home page in Chrome with the React development build or read the full #418 text and component stack in the browser console, and compare what production serves (post data, images, anything injected into the HTML) with the seed.
+- Date: 2026-12-08
