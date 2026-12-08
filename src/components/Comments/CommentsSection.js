@@ -11,6 +11,7 @@ export default function CommentsSection({ slug }) {
     const [loadError, setLoadError] = useState(false)
     const [name, setName] = useState('')
     const [body, setBody] = useState('')
+    const [trap, setTrap] = useState('')
 
     const refreshComments = useCallback(() => (
         fetch(`/api/comments/${slug}`)
@@ -50,7 +51,7 @@ export default function CommentsSection({ slug }) {
             const res = await fetch(`/api/comments/${slug}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: trimmedName, body: trimmedBody }),
+                body: JSON.stringify({ name: trimmedName, body: trimmedBody, hp_field: trap }),
             })
 
             if (res.status === 409) {
@@ -117,8 +118,20 @@ export default function CommentsSection({ slug }) {
                     <h3 className="text-lg font-display font-semibold">Leave a comment</h3>
 
                     {formError && (
-                        <p className="text-sm text-red-600 dark:text-red-400">{formError}</p>
+                        <p role="alert" className="text-sm text-red-600 dark:text-red-400">{formError}</p>
                     )}
+
+                    {/* Honeypot: off-screen (not display:none) so form-filling bots still fill it. */}
+                    <input
+                        type="text"
+                        name="hp_field"
+                        value={trap}
+                        onChange={e => setTrap(e.target.value)}
+                        aria-hidden="true"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}
+                    />
 
                     <input
                         type="text"

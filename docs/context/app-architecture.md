@@ -4,7 +4,7 @@ Blogs by JC is a Next.js blog site (`next` ^16.4.2, React ^19, App Router, JavaS
 
 ## Layout
 - `src/app/`: pages and API routes. Pages: `page.js` (home), `about`, `blogs`, `blogs/[slug]`, `categories/[slug]`, `contact`, `jokes`, `portfolio`, `privacy-policy`, `resume`, `admin`. `feed.xml/route.js` serves the RSS feed.
-- `src/app/api/`: route handlers (`route.js`) for `blogs`, `blogs/[slug]`, `comments/[blogSlug]`, `jokes` (plus `random`, `top10`, `[id]`, `[id]/star`), `blog-of-the-month`, `resume/download`, `admin/login`, `admin/logout`, `health/live`, `health/readiness`. `docs/api-reference.md` documents the endpoints.
+- `src/app/api/`: route handlers (`route.js`) for `blogs`, `blogs/[slug]`, `comments/[blogSlug]`, `admin/comments` (plus `[id]`), `jokes` (plus `random`, `top10`, `[id]`, `[id]/star`), `blog-of-the-month`, `resume/download`, `admin/login`, `admin/logout`, `health/live`, `health/readiness`. `docs/api-reference.md` documents the endpoints.
 - `src/lib/`: server helpers (`db.js`, `drizzle.js`, `databaseConfig.js`, `adminAuth.js`, `blogApiAuth.js`, `rateLimit.js`, `schemas.js`, `safeMarkdown.js`, `revalidateBlogs.js`, `queries/blogs.js`). Tests sit beside the code as `*.test.js`.
 - `src/components/`, `src/hooks/`, `src/utils/`, `src/data/` (static profile and portfolio data).
 - `db/schema.js`: Drizzle schema (tables `blogs`, `comments`, `rate_limit_buckets`, `jokes`). See `db-migrations.md`.
@@ -19,6 +19,8 @@ Which routes check what:
 - `PATCH /api/jokes/top10`, `PATCH /api/jokes/[id]`, `DELETE /api/jokes/[id]`, `PATCH /api/jokes/[id]/star`: admin session (`requireAdminSession`).
 - `GET` and `POST /api/jokes`: API secret or admin session (the bulk loader uses the secret).
 - Read routes for blogs, comments, random jokes, health and `POST /api/comments/[blogSlug]` have no auth check; comment posting is rate limited per client IP.
+- Comment moderation: `GET /api/admin/comments` (all comments, newest first with `id` tie-break, joined to post title and slug, `limit` 1-100 default 50, `offset`, returns `{ data, hasMore }`) and `DELETE /api/admin/comments/[id]` (strict digits-only id, hard delete, 404 when absent) both call `requireAdminSession` first; no session means 401 and no database call. The admin page is `src/app/admin/comments/page.js` (inline confirm, a 404 on delete counts as already gone) and is linked from the jokes admin page. The cookie is `SameSite=Lax` and `HttpOnly`; there is no separate CSRF or Origin check.
+- Comment honeypot: the form in `src/components/Comments/CommentsSection.js` sends a hidden `hp_field` value. `POST /api/comments/[blogSlug]` rate limits, then validates, then, if `hp_field` is anything other than absent, null or empty (whitespace counts as filled), stores nothing and returns a 201 with a negative throwaway id. It is not in `commentSchema`. It stops form-filling bots only; direct API posts are held back by the rate limit alone.
 - `src/proxy.js` matcher excludes `api/`, so API routes do their own checks.
 
 ## Rate limiting

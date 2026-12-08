@@ -1,0 +1,140 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { format } from 'date-fns';
+
+const PAGE_SIZE = 50;
+
+export default function AdminCommentsPage() {
+    const router = useRouter();
+    const [rows, setRows] = useState([]);
+    const [hasMore, setHasMore] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [confirmingId, setConfirmingId] = useState(null);
+    const [deletingId, setDeletingId] = useState(null);
+    const [deleteError, setDeleteError] = useState('');
+
+    const loadPage = useCallback(async (offset) => {
+        setLoadError(false);
+        try {
+            const res = await fetch(`/api/admin/comments?limit=${PAGE_SIZE}&offset=${offset}`);
+            if (res.status === 401) { router.push('/admin/login'); return; }
+            if (!res.ok) throw new Error('Failed to load comments');
+            const { data, hasMore: more } = await res.json();
+            setRows((prev) => (offset === 0 ? data : [...prev, ...data]));
+            setHasMore(more);
+        } catch {
+            setLoadError(true);
+        } finally {
+            setLoading(false);
+        }
+    }, [router]);
+
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch on mount
+        loadPage(0);
+    }, [loadPage]);
+
+    async function handleDelete(id) {
+        setDeleteError('');
+        setDeletingId(id);
+        try {
+            const res = await fetch(`/api/admin/comments/${id}`, { method: 'DELETE' });
+            if (res.status === 401) { router.push('/admin/login'); return; }
+            // 404 means it is already gone, which is what the admin wanted.
+            if (!res.ok && res.status !== 404) {
+                const data = await res.json().catch(() => ({}));
+                setDeleteError(data.error || 'Could not delete the comment.');
+                return;
+            }
+            setRows((prev) => prev.filter((r) => r.id !== id));
+            setConfirmingId(null);
+        } catch {
+            setDeleteError('Network error. Please try again.');
+        } finally {
+            setDeletingId(null);
+        }
+    }
+
+    const buttonClass = 'px-4 py-1.5 rounded-full border border-accent/30 dark:border-accentDark/30 text-sm font-medium hover:bg-accent/10 dark:hover:bg-accentDark/10 transition-colors cursor-pointer disabled:opacity-50';
+
+    return (
+        <div className="min-h-screen px-6 py-12 transition-colors duration-300">
+            <div className="max-w-[900px] mx-auto">
+                <header className="flex flex-col sm:flex-row justify-between items-center mb-12 gap-6">
+                    <h1 className="text-3xl md:text-5xl font-bold tracking-tight">Comments</h1>
+                    <Link href="/admin/jokes" className={buttonClass}>Jokes</Link>
+                </header>
+
+                {deleteError && (
+                    <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">{deleteError}</p>
+                )}
+                {loadError && (
+                    <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">Comments could not be loaded.</p>
+                )}
+
+                {loading ? (
+                    <p className="opacity-60">Loading comments...</p>
+                ) : rows.length === 0 && !loadError ? (
+                    <div className="glass rounded-[2rem] p-12 text-center shadow-modern">
+                        <p className="opacity-50 text-lg">No comments yet.</p>
+                    </div>
+                ) : (
+                    <ul className="space-y-4">
+                        {rows.map((row) => (
+                            <li key={row.id} className="glass rounded-2xl p-5 shadow-modern">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-sm">
+                                    <span className="font-semibold">{row.name}</span>
+                                    <span className="opacity-60">{format(new Date(row.created_at), 'MMM d, yyyy')}</span>
+                                    <span className="opacity-60">on</span>
+                                    <Link href={`/blogs/${row.blog_slug}`} className="underline">{row.blog_title}</Link>
+                                </div>
+                                <p className="leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] mb-4">{row.body}</p>
+                                {confirmingId === row.id ? (
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <span className="text-sm">Delete this comment?</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDelete(row.id)}
+                                            disabled={deletingId === row.id}
+                                            className={`${buttonClass} text-red-600 dark:text-red-400`}
+                                        >
+                                            Confirm delete
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setConfirmingId(null)}
+                                            disabled={deletingId === row.id}
+                                            className={buttonClass}
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setDeleteError(''); setConfirmingId(row.id); }}
+                                        className={buttonClass}
+                                    >
+                                        Delete
+                                    </button>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {hasMore && (
+                    <div className="mt-8 text-center">
+                        <button type="button" onClick={() => loadPage(rows.length)} className={buttonClass}>
+                            Load more
+                        </button>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
