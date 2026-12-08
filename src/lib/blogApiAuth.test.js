@@ -132,3 +132,43 @@ describe('rejection logging', () => {
         expect(dump).not.toContain('Bearer');
     });
 });
+
+describe('burst and visibility', () => {
+    it('answers 429 when a wrong secret passed the peek but the consume reports the bucket over the limit', async () => {
+        m.peekRateLimit.mockResolvedValue({ ok: true });
+        m.checkRateLimit.mockResolvedValue({ ok: false, retryAfter: 17 });
+        const res = await requireBlogApiAuth(makeRequest({ 'x-blog-secret': 'wrong' }));
+        expect(res.status).toBe(429);
+        expect(res.headers.get('Retry-After')).toBe('17');
+    });
+
+    it('never consumes for a correct secret even when the bucket would deny', async () => {
+        m.peekRateLimit.mockResolvedValue({ ok: true });
+        m.checkRateLimit.mockResolvedValue({ ok: false, retryAfter: 17 });
+        expect(await requireBlogApiAuth(makeRequest({ 'x-blog-secret': SECRET }))).toBeNull();
+        expect(m.checkRateLimit).not.toHaveBeenCalled();
+    });
+
+    it('logs a limited address without the supplied value', async () => {
+        m.peekRateLimit.mockResolvedValue({ ok: false, retryAfter: 9 });
+        await requireBlogApiAuth(makeRequest({ 'x-blog-secret': SUPPLIED }));
+        expect(m.log).toHaveBeenCalledWith('warn', 'blog_api.secret_rejected', expect.objectContaining({
+            address: '203.0.113.1', source: 'header', reason: 'limited',
+        }));
+        expect(JSON.stringify(m.log.mock.calls)).not.toContain(SUPPLIED);
+    });
+
+    it('logs a warning when the address cannot be determined', async () => {
+        m.getClientIp.mockImplementation(() => { throw new Error('no trusted proxy'); });
+        expect(await requireBlogApiAuth(makeRequest({ 'x-blog-secret': SECRET }))).toBeNull();
+        expect(m.log).toHaveBeenCalledWith('warn', 'blog_api.address_unavailable', expect.any(Object));
+    });
+
+    it('logs a warning when the peek or the consume fails', async () => {
+        m.peekRateLimit.mockRejectedValue(new Error('db down'));
+        m.checkRateLimit.mockRejectedValue(new Error('db down'));
+        await requireBlogApiAuth(makeRequest({ 'x-blog-secret': 'wrong' }));
+        const events = m.log.mock.calls.map((c) => c[1]);
+        expect(events.filter((e) => e === 'blog_api.limiter_unavailable')).toHaveLength(2);
+    });
+});

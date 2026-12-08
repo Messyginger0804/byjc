@@ -49,43 +49,54 @@ export async function requireBlogApiAuth(request) {
     );
   }
 
+  const headerSecret = request.headers.get('x-blog-secret');
+  const bearerSecret = headerSecret ? null : getBearerToken(request.headers.get('authorization'));
+  const providedSecret = headerSecret || bearerSecret;
+  const source = headerSecret ? 'header' : bearerSecret ? 'bearer' : 'none';
+  const path = requestPath(request);
+
   let address = null;
   try {
     address = getClientIp(request);
-  } catch {
-    address = null;
+  } catch (error) {
+    // Throttling is off for this request; the secret alone decides.
+    log('warn', 'blog_api.address_unavailable', { path, error });
   }
   const key = address ? `blogsecret:${address}` : null;
+  const logRejection = (reason, extra = {}) =>
+    log('warn', 'blog_api.secret_rejected', { address: address || 'unknown', path, source, reason, ...extra });
 
   if (key) {
     try {
       const state = await peekRateLimit(key, LIMIT);
-      if (!state.ok) return tooManyAttempts(state.retryAfter);
-    } catch {
+      if (!state.ok) {
+        logRejection('limited');
+        return tooManyAttempts(state.retryAfter);
+      }
+    } catch (error) {
       // Limiter unavailable: fall through to the plain secret check.
+      log('warn', 'blog_api.limiter_unavailable', { path, error });
     }
   }
-
-  const headerSecret = request.headers.get('x-blog-secret');
-  const bearerSecret = headerSecret ? null : getBearerToken(request.headers.get('authorization'));
-  const providedSecret = headerSecret || bearerSecret;
 
   if (safeCompare(providedSecret, expectedSecret)) return null;
 
-  log('warn', 'blog_api.secret_rejected', {
-    address: address || 'unknown',
-    path: requestPath(request),
-    source: headerSecret ? 'header' : bearerSecret ? 'bearer' : 'none',
-    reason: providedSecret ? 'wrong' : 'missing',
-  });
+  const reason = providedSecret ? 'wrong' : 'missing';
 
   if (key) {
     try {
-      await checkRateLimit(key, LIMIT);
-    } catch {
+      const result = await checkRateLimit(key, LIMIT);
+      if (!result.ok) {
+        // A burst got past the peek together: only the first few get an informative 401.
+        logRejection(reason, { limited: true });
+        return tooManyAttempts(result.retryAfter);
+      }
+    } catch (error) {
       // Not counted when the limiter is down; the caller still gets 401.
+      log('warn', 'blog_api.limiter_unavailable', { path, error });
     }
   }
 
+  logRejection(reason);
   return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 }

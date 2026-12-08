@@ -18,9 +18,9 @@ Authorization: Bearer <secret>
 
 If both are sent, `x-blog-secret` is used. The server compares the value with the `BLOG_API_SECRET` environment variable. For local development, set `BLOG_API_SECRET` in `.env.local`. For production, use `BLOG_API_SECRET_PROD`.
 
-`GET /api/jokes` also accepts the secret (instead of an admin session), but only from `x-blog-secret`; the Bearer form is not read there.
+`GET /api/jokes` and `POST /api/jokes` also accept the secret (instead of an admin session), but only from `x-blog-secret`; the Bearer form is not read there.
 
-**Failed attempts are limited.** A missing or wrong secret returns `401`. After 5 failed attempts from one client address, every request from that address, including one with the correct secret, returns `429 Too Many Requests` with a `Retry-After` header (seconds). The limit refills one attempt every 30 seconds, so the address is free again within 150 seconds. A correct secret never counts against the limit, and other addresses are not affected. On `GET /api/jokes`, only requests that send `x-blog-secret` are counted; a limited address with the correct secret is not given the secret's access and falls back to the admin session check.
+**Failed attempts are limited.** A missing or wrong secret returns `401`. After 5 failed attempts from one client address, every request from that address, including one with the correct secret, returns `429 Too Many Requests` with a `Retry-After` header (seconds). The limit is a fixed window: the count resets in full 150 seconds after the first failure in the window, so the address is free again within 150 seconds. A correct secret never counts against the limit, and other addresses are not affected, except that addresses inside one IPv6 /64 share a bucket and, when the platform's client address cannot be trusted, all callers share one bucket. On `GET` and `POST /api/jokes`, only requests that send `x-blog-secret` are counted; a limited address with the correct secret is not given the secret's access and falls back to the admin session check.
 
 ---
 
@@ -276,4 +276,10 @@ This reads an MD file with YAML frontmatter and creates the blog via the API.
 
 ```bash
 npm run blog:feature -- --slug=my-post --slot=featured-main
+```
+
+### Migrate Blogs (development)
+
+```bash
+npm run blog:migrate
 ```
