@@ -56,11 +56,21 @@ async function hydrationProblems(Component) {
 
 describe.each([
   ['NavLinks', NavLinks],
-  ['MobileNav', MobileNav],
   ['FloatingContactButton', FloatingContactButton],
 ])('%s hydrating on / after a server render for /index', (_name, Component) => {
+  // Regression cases: both render path-dependent markup on first render, so they fail without normalizePathname.
   it('reports no hydration error', async () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     expect(await hydrationProblems(Component)).toEqual([]);
+  });
+});
+
+describe('MobileNav hydrating on / after a server render for /index', () => {
+  // Guard only, not a regression case: this passes with or without normalizePathname because the closed menu
+  // renders nothing path-dependent. It holds only while that stays true; MobileNav uses the helper so the
+  // three components stay consistent, and this test would start to bite if the closed markup ever read the path.
+  it('reports no hydration error while the menu is closed', async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    expect(await hydrationProblems(MobileNav)).toEqual([]);
   });
 });
