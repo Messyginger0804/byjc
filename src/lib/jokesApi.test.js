@@ -33,10 +33,6 @@ describe('buildPaginationMeta', () => {
 });
 
 describe('parseTopTenIds', () => {
-    it('treats missing jokeIds as empty', () => {
-        expect(parseTopTenIds(null)).toEqual({ ok: true, ids: [] });
-        expect(parseTopTenIds({ jokeIds: 'x' })).toEqual({ ok: true, ids: [] });
-    });
     it('dedupes preserving order and parses strings', () => {
         expect(parseTopTenIds({ jokeIds: [3, '1', 3, 2, 1] })).toEqual({ ok: true, ids: [3, 1, 2] });
     });
@@ -68,5 +64,23 @@ describe('toPublicJoke', () => {
     it('flags one-liners', () => {
         expect(toPublicJoke({ setup: 's', punchline: '  ' })).toEqual({ setup: 's', punchline: null, isOneLiner: true });
         expect(toPublicJoke({ setup: 's', punchline: null }).isOneLiner).toBe(true);
+    });
+});
+
+describe('jokes input rules (D1, D3)', () => {
+    it('parseTopTenIds rejects a missing or non-array jokeIds but accepts an empty array', () => {
+        for (const body of [null, {}, { jokeIds: 'x' }, { jokeIds: null }]) {
+            expect(parseTopTenIds(body)).toEqual({ ok: false, error: 'jokeIds must be an array.' });
+        }
+        expect(parseTopTenIds({ jokeIds: [] })).toEqual({ ok: true, ids: [] });
+    });
+
+    it('parseJokeEdit rejects a null payload, non-string fields and over-long text', () => {
+        expect(parseJokeEdit(null).ok).toBe(false);
+        expect(parseJokeEdit({ setup: 1, punchline: 'b' })).toEqual({ ok: false, error: 'Setup is required' });
+        expect(parseJokeEdit({ setup: 'a', punchline: {} })).toEqual({ ok: false, error: 'Punchline is required' });
+        expect(parseJokeEdit({ setup: 'a'.repeat(501), punchline: 'b' }).ok).toBe(false);
+        expect(parseJokeEdit({ setup: 'a', punchline: 'b'.repeat(1001) }).ok).toBe(false);
+        expect(parseJokeEdit({ setup: 'a'.repeat(500), punchline: 'b'.repeat(1000) }).ok).toBe(true);
     });
 });

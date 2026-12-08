@@ -1,4 +1,5 @@
 import { parsePositiveInt } from '@/lib/apiRequest';
+import { jokeSchema } from '@/lib/schemas';
 
 const MAX_STAGED_JOKES = 15;
 export const TOP_TEN_SIZE = 10;
@@ -29,7 +30,10 @@ export function buildPaginationMeta({ page, limit, total }) {
  * Returns `{ ok: true, ids }` or `{ ok: false, error }`.
  */
 export function parseTopTenIds(body) {
-    const incoming = Array.isArray(body?.jokeIds) ? body.jokeIds : [];
+    if (!Array.isArray(body?.jokeIds)) {
+        return { ok: false, error: 'jokeIds must be an array.' };
+    }
+    const incoming = body.jokeIds;
     if (incoming.length > MAX_STAGED_JOKES) {
         return { ok: false, error: `You can only stage up to ${MAX_STAGED_JOKES} jokes before saving.` };
     }
@@ -46,14 +50,22 @@ export function parseTopTenIds(body) {
 }
 
 /**
- * Validate the setup/punchline of an edit payload (throws on a null payload, like destructuring).
+ * Validate the setup/punchline of an edit payload with the same rules (`jokeSchema`) used when creating a joke.
  * Returns `{ ok: true, value: { setup, punchline } }` (trimmed) or `{ ok: false, error }`.
  */
 export function parseJokeEdit(payload) {
-    const { setup, punchline } = payload;
-    if (!setup?.trim()) return { ok: false, error: 'Setup is required' };
-    if (!punchline?.trim()) return { ok: false, error: 'Punchline is required' };
-    return { ok: true, value: { setup: setup.trim(), punchline: punchline.trim() } };
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        return { ok: false, error: 'Invalid joke payload' };
+    }
+    const isText = (v) => typeof v === 'string' && v.trim() !== '';
+    if (!isText(payload.setup)) return { ok: false, error: 'Setup is required' };
+    if (!isText(payload.punchline)) return { ok: false, error: 'Punchline is required' };
+    try {
+        const { setup, punchline } = jokeSchema.validate(payload, { stripUnknown: true });
+        return { ok: true, value: { setup, punchline } };
+    } catch (err) {
+        return { ok: false, error: (err.errors || [err.message]).join('; ') };
+    }
 }
 
 /** Public shape for the random-joke endpoint. */
