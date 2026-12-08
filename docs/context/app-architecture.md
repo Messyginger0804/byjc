@@ -17,6 +17,7 @@ Two separate mechanisms:
 Which routes check what:
 - `POST /api/blogs` and `PATCH /api/blogs/[slug]`: API secret. `POST /api/blogs` is also rate limited per client address (30 requests, refilling 30 per minute, `src/app/api/blogs/route.js`).
 - `PATCH /api/jokes/top10`, `PATCH /api/jokes/[id]`, `DELETE /api/jokes/[id]`, `PATCH /api/jokes/[id]/star`: admin session (`requireAdminSession`).
+- Jokes input rules: `PATCH /api/jokes/top10` needs a `jokeIds` array (missing or non-array is 400; `[]` clears the list); `PATCH /api/jokes/[id]` validates with `jokeSchema` (same limits as creating); the star route returns 400 for a non-numeric id.
 - `GET` and `POST /api/jokes`: API secret or admin session (the bulk loader uses the secret).
 - Read routes for blogs, comments, random jokes, health and `POST /api/comments/[blogSlug]` have no auth check; comment posting is rate limited per client IP.
 - `src/proxy.js` matcher excludes `api/`, so API routes do their own checks.

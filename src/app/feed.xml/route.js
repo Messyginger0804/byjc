@@ -10,6 +10,12 @@ import { eq, and, lte, desc, sql } from 'drizzle-orm';
 import siteMetadata from '@/utils/metaData';
 import { BLOG_CACHE_TAG } from '@/lib/revalidateBlogs';
 
+// Escape text for element content so `&`, `<` and `]]>` can never break the document.
+const escapeXml = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
 const getFeedRows = unstable_cache(async () => db.select({
     title: blogs.title,
     description: blogs.description,
@@ -43,14 +49,17 @@ export async function GET() {
         const pubDate = new Date(item.published_at).toUTCString();
         const link = `${siteMetadata.siteUrl}/blogs/${item.slug}`;
         return `    <item>
-      <title><![CDATA[${item.title}]]></title>
-      <link>${link}</link>
-      <guid isPermaLink="true">${link}</guid>
-      <description><![CDATA[${item.description}]]></description>
+      <title>${escapeXml(item.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <description>${escapeXml(item.description)}</description>
       <pubDate>${pubDate}</pubDate>
-      <author>${item.author || siteMetadata.email} (${item.author || siteMetadata.author})</author>
+      <author>${escapeXml(`${siteMetadata.email} (${item.author || siteMetadata.author})`)}</author>
     </item>`;
     }).join('\n');
+
+    // Newest post's date (rows are ordered newest first); the request time only when there are no posts.
+    const lastBuildDate = (items.length ? new Date(items[0].published_at) : new Date()).toUTCString();
 
     const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
@@ -59,7 +68,7 @@ export async function GET() {
     <link>${siteMetadata.siteUrl}</link>
     <description>${siteMetadata.description}</description>
     <language>${siteMetadata.language}</language>
-    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <lastBuildDate>${lastBuildDate}</lastBuildDate>
     <atom:link href="${siteMetadata.siteUrl}/feed.xml" rel="self" type="application/rss+xml" />
     <managingEditor>${siteMetadata.email} (${siteMetadata.author})</managingEditor>
     <webMaster>${siteMetadata.email} (${siteMetadata.author})</webMaster>
