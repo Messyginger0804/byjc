@@ -14,6 +14,7 @@ export default function AdminCommentsPage() {
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const inFlight = useRef(false);
+    const deletedIds = useRef(new Set());
     const [loadError, setLoadError] = useState(false);
     const [confirmingId, setConfirmingId] = useState(null);
     const [deletingId, setDeletingId] = useState(null);
@@ -24,11 +25,16 @@ export default function AdminCommentsPage() {
         inFlight.current = true;
         setLoadingMore(true);
         setLoadError(false);
+        // A first-page load (including a retry) shows the loading state, not the empty one.
+        if (offset === 0) setLoading(true);
+        let redirecting = false;
         try {
             const res = await fetch(`/api/admin/comments?limit=${PAGE_SIZE}&offset=${offset}`);
-            if (res.status === 401) { router.push('/admin/login'); return; }
+            if (res.status === 401) { redirecting = true; router.push('/admin/login'); return; }
             if (!res.ok) throw new Error('Failed to load comments');
-            const { data, hasMore: more } = await res.json();
+            const { data: page, hasMore: more } = await res.json();
+            // Drop rows deleted here while this request was in flight.
+            const data = page.filter((r) => !deletedIds.current.has(r.id));
             setRows((prev) => {
                 if (offset === 0) return data;
                 const seen = new Set(prev.map((r) => r.id));
@@ -40,7 +46,8 @@ export default function AdminCommentsPage() {
         } finally {
             inFlight.current = false;
             setLoadingMore(false);
-            setLoading(false);
+            // Stay on the loading state while redirecting to login.
+            if (!redirecting) setLoading(false);
         }
     }, [router]);
 
@@ -61,6 +68,7 @@ export default function AdminCommentsPage() {
                 setDeleteError(data.error || 'Could not delete the comment.');
                 return;
             }
+            deletedIds.current.add(id);
             setRows((prev) => prev.filter((r) => r.id !== id));
             setConfirmingId(null);
         } catch {
@@ -87,7 +95,7 @@ export default function AdminCommentsPage() {
                     <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">Comments could not be loaded.</p>
                 )}
                 {loadError && rows.length === 0 && (
-                    <button type="button" onClick={() => loadPage(0)} disabled={loadingMore} className={`${buttonClass} mb-4`}>
+                    <button type="button" onClick={() => loadPage(0)} className={`${buttonClass} mb-4`}>
                         Try again
                     </button>
                 )}

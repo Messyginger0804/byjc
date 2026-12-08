@@ -1,6 +1,6 @@
 import React from 'react';
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const push = vi.hoisted(() => vi.fn());
@@ -197,5 +197,57 @@ describe('admin comments page', () => {
         expect(await screen.findByText('Person 1')).toBeTruthy();
         expect(screen.queryByRole('alert')).toBeNull();
         expect(global.fetch.mock.calls[1][0]).toBe('/api/admin/comments?limit=50&offset=0');
+    });
+
+    it('sends one request when Load more is clicked twice before React re-renders', async () => {
+        routes.list = (url) => (url.includes('offset=0')
+            ? json(200, { data: [row(3), row(2)], hasMore: true })
+            : new Promise(() => {}));
+        render(<AdminCommentsPage />);
+        await screen.findByText('Person 3');
+        const button = screen.getByRole('button', { name: 'Load more' });
+        act(() => {
+            fireEvent.click(button);
+            fireEvent.click(button);
+        });
+        expect(global.fetch.mock.calls.filter(([url]) => url.includes('offset=2'))).toHaveLength(1);
+    });
+
+    it('shows loading, not the empty state, while Try again is in flight', async () => {
+        let release;
+        let calls = 0;
+        routes.list = () => (calls++ === 0
+            ? json(500, {})
+            : new Promise((resolve) => { release = () => resolve(json(200, { data: [row(1)], hasMore: false })); }));
+        render(<AdminCommentsPage />);
+        await screen.findByRole('alert');
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(screen.queryByText('No comments yet.')).toBeNull();
+        expect(screen.getByText('Loading comments...')).toBeTruthy();
+        release();
+        expect(await screen.findByText('Person 1')).toBeTruthy();
+    });
+
+    it('does not flash the empty state on the way to the login redirect', async () => {
+        routes.list = () => json(401, { error: 'Unauthorized' });
+        render(<AdminCommentsPage />);
+        await waitFor(() => expect(push).toHaveBeenCalledWith('/admin/login'));
+        expect(screen.queryByText('No comments yet.')).toBeNull();
+    });
+
+    it('keeps a deleted row gone when a pending Load more page still contains it', async () => {
+        let release;
+        routes.list = (url) => (url.includes('offset=0')
+            ? json(200, { data: [row(3), row(2)], hasMore: true })
+            : new Promise((resolve) => { release = () => resolve(json(200, { data: [row(2), row(1)], hasMore: false })); }));
+        render(<AdminCommentsPage />);
+        await screen.findByText('Person 3');
+        fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+        fireEvent.click(within(item('Person 2')).getByRole('button', { name: 'Delete' }));
+        fireEvent.click(within(item('Person 2')).getByRole('button', { name: 'Confirm delete' }));
+        await waitFor(() => expect(screen.queryByText('Person 2')).toBeNull());
+        release();
+        await screen.findByText('Person 1');
+        expect(screen.queryByText('Person 2')).toBeNull();
     });
 });
