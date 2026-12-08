@@ -1,5 +1,8 @@
 import siteMetadata from '@/utils/metaData';
 
+// Served by src/app/opengraph-image.js.
+export const DEFAULT_SOCIAL_IMAGE = siteMetadata.socialBanner;
+
 const baseMetadata = {
     openGraph: {
         siteName: siteMetadata.title,
@@ -17,7 +20,7 @@ export function createPageMetadata({
     url,
     type = 'website',
     ogTitle,
-    ogImages,
+    ogImages = [DEFAULT_SOCIAL_IMAGE],
     publishedTime,
     modifiedTime,
     authors,
@@ -34,14 +37,14 @@ export function createPageMetadata({
             type,
             ...(publishedTime && { publishedTime }),
             ...(modifiedTime && { modifiedTime }),
-            ...(ogImages && { images: ogImages }),
+            images: ogImages,
             ...(authors && { authors }),
         },
         twitter: {
             ...baseMetadata.twitter,
             title: ogTitle || title,
             description,
-            ...(ogImages && { images: ogImages }),
+            images: ogImages,
         },
         alternates: {
             canonical: url,
@@ -62,11 +65,6 @@ export function createWebSiteJsonLd() {
             '@type': 'Person',
             name: siteMetadata.author,
             url: siteMetadata.siteUrl + '/portfolio',
-        },
-        potentialAction: {
-            '@type': 'SearchAction',
-            target: siteMetadata.siteUrl + '/blogs?q={search_term_string}',
-            'query-input': 'required name=search_term_string',
         },
     };
 }
