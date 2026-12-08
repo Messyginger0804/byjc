@@ -30,7 +30,7 @@ describe('migration journal', () => {
     it('enables row level security on all six tables, with no policy and no FORCE', () => {
         const sql = readFileSync(path.join(migrationsDir, `${newest.tag}.sql`), 'utf8');
         for (const table of RLS_TABLES) {
-            const pattern = new RegExp(`ALTER TABLE (IF EXISTS )?("?public"?\\.)?"?${table}"? ENABLE ROW LEVEL SECURITY`, 'i');
+            const pattern = new RegExp(`ALTER TABLE (IF EXISTS )?public\\."?${table}"? ENABLE ROW LEVEL SECURITY`, 'i');
             expect(sql, table).toMatch(pattern);
         }
         expect(sql).not.toMatch(/CREATE POLICY/i);

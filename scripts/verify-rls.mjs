@@ -7,6 +7,7 @@
 //
 // Usage (needs an admin role that may CREATE ROLE and CREATE DATABASE; the URL is read from the env and never printed):
 //   RLS_ADMIN_URL=postgresql://admin:pw@127.0.0.1:5432/postgres node scripts/verify-rls.mjs
+// Refuses a non-loopback host unless RLS_ALLOW_REMOTE=1.
 // Optional: RLS_MIGRATIONS_DIR (default db/migrations) to run against another set of migrations,
 // RLS_ROLE_PREFIX (default rlsverify_) to name the roles and database it creates.
 import { randomBytes } from 'node:crypto';
@@ -27,6 +28,12 @@ const TABLES = [
 const adminUrl = process.env.RLS_ADMIN_URL;
 if (!adminUrl) {
     console.error('Set RLS_ADMIN_URL to an admin connection URL (role with CREATEROLE and CREATEDB).');
+    process.exit(2);
+}
+// This script creates and drops a database and two roles, so refuse any non-loopback server unless told otherwise.
+const adminHost = new URL(adminUrl).hostname.replace(/^\[|\]$/g, '');
+if (!['localhost', '127.0.0.1', '::1'].includes(adminHost) && process.env.RLS_ALLOW_REMOTE !== '1') {
+    console.error('Refusing to run: RLS_ADMIN_URL does not point at localhost, 127.0.0.1 or ::1. This script creates and drops a database and roles. Set RLS_ALLOW_REMOTE=1 only for a disposable non-production server.');
     process.exit(2);
 }
 const migrationsFolder = path.resolve(process.env.RLS_MIGRATIONS_DIR || 'db/migrations');
