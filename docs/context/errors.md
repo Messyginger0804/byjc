@@ -2,6 +2,14 @@
 
 Format: signature, cause, fix, date. Policies and quirks that are not failures live in the topic docs.
 
+## Lighthouse CI: No files were found with the provided path: .lighthouseci/
+- Signature: the "Upload Lighthouse results" step of `.github/workflows/lighthouse.yml` logs `No files were found with the provided path: .lighthouseci/. No artifacts will be uploaded.` while the run succeeds and the run has no artifact.
+- Cause: `lhci autorun` does write `.lighthouseci/` (its healthcheck reports the directory writable), but `actions/upload-artifact` skips hidden files and any file inside a directory whose name starts with `.` unless `include-hidden-files: true` is set (default `false`), so nothing matched. It is not caused by an upload-artifact version bump; the older version had the same result.
+- Fix: the upload step sets `include-hidden-files: true` and runs only when `github.event_name == 'push'` and the guard step before it reports `safe=true`. Lighthouse reports embed `configSettings.extraHeaders`, and pull request runs send the deployment-protection bypass header, so a pull request run's results must not be published. The guard step also checks that `.lighthouseci/` exists and that no file in it contains `x-vercel-protection-bypass`, so a push run that somehow carried the header publishes nothing. Pull request runs produce no artifact by design.
+- Tried and failed: nothing.
+- Status: fixed in the workflow; confirm on the first push run to `main` after merge (artifact `lighthouse-results` should be present) and on a pull request run (the upload step is skipped, so no artifact).
+- Date: 2026-12-08
+
 ## npm ci: Missing: esbuild@0.28.2 from lock file
 - Signature: `npm ci` stops with `code EUSAGE`, "`package.json` and `package-lock.json` ... are in sync", then `Missing: esbuild@0.28.2 from lock file` (followed by `Missing: @esbuild/<platform>@0.28.2` lines), in CI on a Dependabot npm PR or after a local `npm install`.
 - Cause: `package-lock.json` was written by npm 11, which drops the nested `node_modules/vitest/node_modules/@esbuild/*` entries. CI runs Node 22, which ships npm 10, and npm 10 needs them. npm 11 accepts both forms, so the break only shows in CI. Reproduced 2026-12-08 with the lockfile of a Dependabot PR: npm 11.12.1 `npm ci --ignore-scripts` passed, npm 10.9.11 failed with the message above.
