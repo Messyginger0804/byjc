@@ -28,7 +28,7 @@ Each new migration's journal `when` must be strictly greater than the previous e
 - `0007_enable_row_level_security.sql` runs `ENABLE ROW LEVEL SECURITY` on six `public` tables: `blogs`, `comments`, `jokes`, `rate_limit_buckets` (declared with `.enableRLS()` in `db/schema.js`, so `npm run db:generate` has nothing to add) and the audit tables `jokes_top10_rank_backup_0002` and `blogs_featured_slot_backup_0004` (created by 0002 and 0004, not in `db/schema.js`; hand-appended with `IF EXISTS`).
 - It adds no policy and no `FORCE` on purpose. With RLS on and no policy, Supabase's REST roles `anon` and `authenticated` read and write nothing. Roles that own the tables, or have `BYPASSRLS` (the Supabase `postgres` role does), are unaffected. Any role that has neither would read zero rows.
 - Rule: apply it only if the role the app connects as owns all six tables, has BYPASSRLS or is a superuser (`rolsuper`). Otherwise the site would read nothing.
-- Local proof: `scripts/verify-rls.mjs` creates a fresh database, an owner role and a reader role (both NOSUPERUSER NOBYPASSRLS, because a superuser ignores RLS), applies the migrations as the owner, and asserts flags, owner access, reader sees zero rows and cannot insert, and no policies. Run it with `RLS_ADMIN_URL=postgresql://<admin>:<pw>@127.0.0.1:<port>/postgres node scripts/verify-rls.mjs` (the admin connection must be a superuser, or have CREATEROLE and CREATEDB plus membership in the role it creates, because a plain CREATEROLE + CREATEDB role can fail at `CREATE DATABASE ... OWNER`). It refuses any host other than localhost, 127.0.0.1 or ::1 unless `RLS_ALLOW_REMOTE=1` is set. It removes what it creates. `RLS_MIGRATIONS_DIR` points it at another migrations folder; `RLS_ROLE_PREFIX` names the roles. It is not wired into CI.
+- Local proof: `scripts/verify-rls.mjs` creates a fresh database, an owner role and a reader role (both NOSUPERUSER NOBYPASSRLS, because a superuser ignores RLS), applies the migrations as the owner, and asserts flags, owner access, reader sees zero rows and cannot insert, and no policies. Run it with `RLS_ADMIN_URL=postgresql://<admin>:<pw>@127.0.0.1:<port>/postgres node scripts/verify-rls.mjs` (the admin connection must be a superuser, or have CREATEROLE and CREATEDB plus membership in the role it creates, because a plain CREATEROLE + CREATEDB role can fail at `CREATE DATABASE ... OWNER`). It refuses any host other than localhost, 127.0.0.1 or ::1 unless `RLS_ALLOW_REMOTE=1` is set. Its guard checks the host name only, so never run it through a tunnel or port-forward to a remote database: it creates roles and drops databases. It removes what it creates. `RLS_MIGRATIONS_DIR` points it at another migrations folder; `RLS_ROLE_PREFIX` names the roles. It is not wired into CI.
 - The Drizzle migrator runs all pending migrations in one transaction and treats a migration as pending when its journal `when` is greater than the newest applied row's `created_at` (`node_modules/drizzle-orm/pg-core/dialect.js`, `migrate`). A new entry whose `when` is not the largest would be skipped on a database that already applied a later one.
 
 ### Before applying to production
@@ -57,9 +57,29 @@ SELECT grantee, table_name, privilege_type
 FROM information_schema.role_table_grants
 WHERE table_schema = 'public' AND grantee IN ('anon', 'authenticated')
 ORDER BY table_name, grantee, privilege_type;
+
+-- 5. Newest entry the migrator has recorded (it creates the table, so on a database that has never been migrated it errors)
+SELECT created_at FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1;
 ```
 
 Missing audit tables in query 2 are fine (the migration uses `IF EXISTS` for them). Take a `pg_dump` backup before `npm run db:migrate:prod`.
+
+Query 5 reads the migrator's own bookkeeping (schema `drizzle`, table `__drizzle_migrations`, the migrator's defaults; `created_at` is a bigint; `node_modules/drizzle-orm/pg-core/dialect.js`, `migrate`). The number it returns must be lower than the `when` of 0007 in `db/migrations/meta/_journal.json` (1796745469825 at the time of writing; read it from the file). If it is equal or higher, the migrator skips 0007 and reports success without an error.
+
+### Undoing it
+Use this if, right after applying, the site reads nothing or writes fail with error 42501 (insufficient privilege). Run these six statements as the table owner or a superuser:
+
+```sql
+ALTER TABLE public."blogs" DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public."comments" DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public."jokes" DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public."rate_limit_buckets" DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public."jokes_top10_rank_backup_0002" DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public."blogs_featured_slot_backup_0004" DISABLE ROW LEVEL SECURITY;
+```
+
+It takes effect immediately and needs no deploy. The migrator still records 0007 as applied afterwards, so to turn RLS back on later, run the six `ENABLE ROW LEVEL SECURITY` statements from `db/migrations/0007_enable_row_level_security.sql` by hand; do not rerun the migrator.
+
 
 ## Connection setup (`src/lib/databaseConfig.js`)
 - URL comes from `POSTGRES_URL` first, then `DATABASE_URL`; one must be set or it throws. Setting `POSTGRES_URL` to empty makes `DATABASE_URL` win (compose does this).
