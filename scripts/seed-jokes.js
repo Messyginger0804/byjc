@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { getDatabaseConfig } from '../src/lib/databaseConfig.js';
 
 const { Pool } = pg;
 
@@ -10,15 +11,15 @@ const __dirname  = path.dirname(__filename);
 
 const JOKES_PATH = path.resolve(__dirname, '../../jokesByJc/jokes.json');
 
-if (!process.env.DATABASE_URL) {
-    console.error('ERROR: DATABASE_URL is not set. Run via: npm run db:seed-jokes');
+let databaseConfig;
+try {
+    databaseConfig = getDatabaseConfig();
+} catch (error) {
+    console.error(`ERROR: ${error.message}. Run via: npm run db:seed-jokes`);
     process.exit(1);
 }
 
-const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
-});
+const pool = new Pool(databaseConfig);
 
 async function main() {
     if (!fs.existsSync(JOKES_PATH)) {

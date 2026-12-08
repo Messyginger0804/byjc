@@ -9,8 +9,8 @@ export const BLOG_CACHE_TAG = 'blogs';
  * immediately: the home page, /blogs, the post itself, the RSS feed, and every
  * category page. Category slugs derive from tags, which may have just changed
  * (old and new), so the whole /categories/[slug] route is invalidated rather
- * than individual slugs. /sitemap.xml is generated at build time by next-sitemap
- * (postbuild), so it is not a runtime-cached path.
+ * than individual slugs. /sitemap.xml reads its post list through the same tagged
+ * cache as the feed, so the tag revalidation above covers it.
  */
 export function revalidateBlogPaths(...slugs) {
     try {
