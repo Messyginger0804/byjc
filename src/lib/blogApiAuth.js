@@ -3,8 +3,9 @@ import { safeCompare } from '@/lib/safeCompare';
 import { checkRateLimit, getClientIp, peekRateLimit } from '@/lib/rateLimit';
 import { log } from '@/lib/logger';
 
-// Same shape as the admin login limiter: 5 wrong secrets, then one token back every
-// 30 seconds (a limited address is free again after at most 150 seconds).
+// Same limits as the admin login limiter. Fixed window: 5 failures per address, and
+// the count resets in full 150 seconds (capacity / refillPerSec) after the first
+// failure in the window.
 const LIMIT = { capacity: 5, refillPerSec: 1 / 30 };
 
 function getBearerToken(headerValue) {
