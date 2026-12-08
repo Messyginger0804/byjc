@@ -8,6 +8,7 @@ Blogs by JC is a Next.js blog site (`next` ^16.4.2, React ^19, App Router, JavaS
 - `src/lib/`: server helpers (`db.js`, `drizzle.js`, `databaseConfig.js`, `adminAuth.js`, `blogApiAuth.js`, `rateLimit.js`, `schemas.js`, `safeMarkdown.js`, `revalidateBlogs.js`, `queries/blogs.js`). Tests sit beside the code as `*.test.js`.
 - `src/components/`, `src/hooks/`, `src/utils/`, `src/data/` (static profile and portfolio data).
 - `db/schema.js`: Drizzle schema (tables `blogs`, `comments`, `rate_limit_buckets`, `jokes`). See `db-migrations.md`.
+- Layout components read the path through `normalizePathname` (`src/lib/routePath.js`), not raw `usePathname()`: Vercel can regenerate a page with `revalidate` for the path `/index`, so the server HTML would see `/index` while the browser is on `/` and hydration fails (#418).
 
 ## Authentication
 Two separate mechanisms:
