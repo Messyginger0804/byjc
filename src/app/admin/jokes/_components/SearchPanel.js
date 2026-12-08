@@ -1,13 +1,19 @@
 'use client';
 
+import { useId } from 'react';
+
 export default function SearchPanel({ searchTerm, onSearchTermChange, onSearch, onClear }) {
+    const inputId = useId();
+
     return (
         <div className="glass rounded-[2rem] p-6 shadow-modern">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
                 <span className="text-accent dark:text-accentDark">🔍</span> Search
             </h2>
             <div className="flex flex-col gap-3">
+                <label htmlFor={inputId} className="sr-only">Search jokes</label>
                 <input
+                    id={inputId}
                     type="text"
                     placeholder="Search jokes..."
                     value={searchTerm}

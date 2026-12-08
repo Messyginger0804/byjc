@@ -1,19 +1,26 @@
 'use client';
 
+import { useId } from 'react';
+
 const TEXTAREA_CLASS = 'w-full px-4 py-3 rounded-xl bg-light/5 dark:bg-dark/5 border border-accent/20 dark:border-accentDark/20 focus:outline-none focus:ring-2 focus:ring-accent dark:focus:ring-accentDark transition-all resize-none';
 
 export default function JokeEditForm({ editor, jokeId }) {
+    const baseId = useId();
     const { editForm, setEditForm, editError, isSavingEdit, saveEdit, cancelEdit } = editor;
 
     return (
         <div className="space-y-3 mb-3">
+            <label htmlFor={`${baseId}-setup`} className="sr-only">Edit setup</label>
             <textarea
+                id={`${baseId}-setup`}
                 rows={2}
                 value={editForm.setup}
                 onChange={(e) => setEditForm((current) => ({ ...current, setup: e.target.value }))}
                 className={TEXTAREA_CLASS}
             />
+            <label htmlFor={`${baseId}-punchline`} className="sr-only">Edit punchline</label>
             <textarea
+                id={`${baseId}-punchline`}
                 rows={2}
                 value={editForm.punchline}
                 onChange={(e) => setEditForm((current) => ({ ...current, punchline: e.target.value }))}
