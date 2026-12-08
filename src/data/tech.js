@@ -30,7 +30,8 @@ import { DiLinux as DiLinuxAlt } from 'react-icons/di';
 
 // AI / ML
 import { SiShopify } from 'react-icons/si';
-import { SiTensorflow, SiPytorch, SiOllama, SiClaude, SiOpenai, SiGooglegemini } from 'react-icons/si';
+import { SiTensorflow, SiPytorch, SiOllama, SiClaude, SiGooglegemini } from 'react-icons/si';
+import { RiOpenaiFill } from 'react-icons/ri';
 
 // TESTING
 import { SiCypress } from 'react-icons/si';
@@ -88,7 +89,7 @@ export const devOpsTech = [
 
 export const aiTech = [
   { name: 'Claude Code', icon: <SiClaude className="text-2xl" />, docs: 'https://docs.anthropic.com/en/docs/claude-code/overview' },
-  { name: 'Codex CLI', icon: <SiOpenai className="text-2xl" />, docs: 'https://github.com/openai/codex' },
+  { name: 'Codex CLI', icon: <RiOpenaiFill className="text-2xl" />, docs: 'https://github.com/openai/codex' },
   { name: 'LLM-powered Features & AI Agents', icon: <SiClaude className="text-2xl" />, docs: 'https://docs.anthropic.com/' },
   { name: 'Claude', icon: <SiClaude className="text-2xl" />, docs: 'https://docs.anthropic.com/' },
   {
@@ -100,7 +101,7 @@ export const aiTech = [
     ),
     docs: 'https://opencode.ai/'
   },
-  { name: 'Codex', icon: <SiOpenai className="text-2xl" />, docs: 'https://openai.com/index/introducing-codex/' },
+  { name: 'Codex', icon: <RiOpenaiFill className="text-2xl" />, docs: 'https://openai.com/index/introducing-codex/' },
   { name: 'Gemini', icon: <SiGooglegemini className="text-2xl" />, docs: 'https://ai.google.dev/' },
   { name: 'Ollama', icon: <SiOllama className="text-2xl" />, docs: 'https://ollama.com/library' },
   { name: 'PyTorch', icon: <SiPytorch className="text-2xl" />, docs: 'https://pytorch.org/docs/stable/index.html' },

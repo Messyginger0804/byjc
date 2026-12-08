@@ -2,6 +2,15 @@
 
 Format: signature, cause, fix, date. Policies and quirks that are not failures live in the topic docs.
 
+## npm ci: Missing: esbuild@0.28.2 from lock file
+- Signature: `npm ci` stops with `code EUSAGE`, "`package.json` and `package-lock.json` ... are in sync", then `Missing: esbuild@0.28.2 from lock file` (followed by `Missing: @esbuild/<platform>@0.28.2` lines), in CI on a Dependabot npm PR or after a local `npm install`.
+- Cause: `package-lock.json` was written by npm 11, which drops the nested `node_modules/vitest/node_modules/@esbuild/*` entries. CI runs Node 22, which ships npm 10, and npm 10 needs them. npm 11 accepts both forms, so the break only shows in CI. Reproduced 2026-12-08 with the lockfile of a Dependabot PR: npm 11.12.1 `npm ci --ignore-scripts` passed, npm 10.9.11 failed with the message above.
+- Confirm: on an unchanged tree, `npm install --package-lock-only` with npm 11 rewrites the lockfile (about 512 lines removed on main at the time); `npx -y npm@10 install --package-lock-only` leaves it unchanged.
+- Fix: regenerate the lockfile with npm 10 (`npx -y npm@10 install`), then prove it with a clean `npm ci` on npm 10 (and on npm 11, which also accepts it). Done for the dependency update branch of 2026-12-08 with npm 10.9.11.
+- Tried and failed: nothing. A Dependabot recreate or rebase is not expected to help, because it builds the lockfile the same way (not tested).
+- Status: fixed for that lockfile. The mismatch between local or Dependabot npm 11 and CI's npm 10 remains until CI's Node version changes.
+- Date: 2026-12-08
+
 ## rate_limit.table_missing
 - Cause: the migration that creates `rate_limit_buckets` has not been applied to the target database. Routes using the default limiter options fail open (no throttling) and log this once per process; admin login fails closed (503). See "Rate limiting" in `app-architecture.md`.
 - Fix: run `npm run db:migrate` (see `db-migrations.md`). Source: `README.md` "Deployment Notes".
