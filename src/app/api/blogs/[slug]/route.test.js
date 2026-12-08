@@ -22,6 +22,7 @@ vi.mock('@/lib/blogApiAuth', () => ({ requireBlogApiAuth: m.auth }));
 vi.mock('@/lib/blogTransactions', () => ({ runFeaturedSlotTransaction: m.runFeatured }));
 vi.mock('@/lib/revalidateBlogs', () => ({ revalidateBlogPaths: m.revalidate }));
 
+import * as route from './route.js';
 import { PATCH } from './route.js';
 
 const params = (slug = 'hello-world') => ({ params: Promise.resolve({ slug }) });
@@ -138,5 +139,12 @@ describe('PATCH /api/blogs/[slug]', () => {
         const res = await PATCH(req({ title: 'x' }), params());
         expect(res.status).toBe(500);
         expect((await res.json()).error).toBe('Failed to update blog');
+    });
+});
+
+describe('DELETE /api/blogs/[slug]', () => {
+    // Next answers 405 for a method a route does not export, so a post cannot be deleted here.
+    it('exposes no DELETE handler', () => {
+        expect(route.DELETE).toBeUndefined();
     });
 });
