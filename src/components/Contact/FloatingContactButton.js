@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { normalizePathname } from '@/lib/routePath';
 import { m } from 'motion/react';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 import Magnetic from '@/components/Motion/Magnetic';
@@ -29,7 +30,7 @@ const tabs = [
 export default function FloatingContactButton() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('message');
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
   const { compact } = useScrollDirection({ compactAfter: 200 });
   // Icon-only everywhere; the label is open at the top of the home page and on hover / focus-visible.
   const expanded = pathname === '/' && !compact && !isOpen;

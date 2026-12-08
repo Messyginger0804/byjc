@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { normalizePathname } from '@/lib/routePath';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import ThemeToggle from './ThemeToggle';
 import Socials from '../Socials/Index';
@@ -25,7 +26,7 @@ export default function MobileNav({ baseUrl = '' }) {
     const reduceMotion = useReducedMotion();
     const toggleRef = useRef(null);
     const overlayRef = useRef(null);
-    const pathname = usePathname();
+    const pathname = normalizePathname(usePathname());
     const isClient = useIsClient();
 
     // Browser Back/Forward keeps this component mounted: close the menu when the route changes.

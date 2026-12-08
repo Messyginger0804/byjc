@@ -6,19 +6,21 @@ import { requireAdminSession } from '@/lib/adminAuth';
 import { jokeSchema } from '@/lib/schemas';
 import { rateLimitByIp, readValidatedBody, trustedClientIpErrorResponse } from '@/lib/apiRequest';
 import { buildPaginationMeta, escapeLike, parsePagination } from '@/lib/jokesApi';
-import { safeCompare } from '@/lib/safeCompare';
+import { requireBlogApiAuth } from '@/lib/blogApiAuth';
 
-function hasApiSecret(request) {
-    const secret = process.env.BLOG_API_SECRET;
-    if (!secret) return false;
-    const provided = request.headers.get('x-blog-secret');
-    return safeCompare(provided, secret);
+// Only a request that sends x-blog-secret goes through the shared, throttled check
+// (a wrong value counts as a failure; a limited address never gets the privileged
+// response). Callers that send no secret are not counted and cost no extra query.
+async function hasApiSecret(request) {
+    if (!process.env.BLOG_API_SECRET) return false;
+    if (!request.headers.get('x-blog-secret')) return false;
+    return (await requireBlogApiAuth(request)) === null;
 }
 
 export async function GET(request) {
     try {
         // The bulk loader lists existing jokes with the API secret to dedupe.
-        if (!hasApiSecret(request)) {
+        if (!(await hasApiSecret(request))) {
             const authError = await requireAdminSession(request);
             if (authError) return authError;
         }
@@ -68,7 +70,7 @@ export async function GET(request) {
 
 export async function POST(request) {
     try {
-        if (!hasApiSecret(request)) {
+        if (!(await hasApiSecret(request))) {
             const authError = await requireAdminSession(request);
             if (authError) return authError;
 

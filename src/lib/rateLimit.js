@@ -69,6 +69,33 @@ export async function checkRateLimit(key, { capacity, refillPerSec, failOpenOnMi
   }
 }
 
+// Reads a bucket without consuming. Uses the same window maths as consumeToken:
+// an elapsed window counts as fresh, and the bucket is exhausted once its count
+// reaches capacity (the next consume would be denied). Also checks the shared
+// IPv6 /64 bucket. Errors propagate to the caller, which decides how to fail.
+export async function peekRateLimit(key, { capacity, refillPerSec }) {
+  const own = await peekBucket(key, { capacity, refillPerSec });
+  const sharedKey = prefixKey(key);
+  if (!own.ok || !sharedKey) return own;
+  return peekBucket(sharedKey, {
+      capacity: capacity * IPV6_PREFIX_CAPACITY_MULTIPLIER,
+      refillPerSec: refillPerSec * IPV6_PREFIX_CAPACITY_MULTIPLIER,
+  });
+}
+
+async function peekBucket(key, { capacity, refillPerSec }) {
+  const windowMs = Math.ceil((capacity / refillPerSec) * 1000);
+  const result = await pool.query(
+    'SELECT request_count, window_started_at FROM rate_limit_buckets WHERE key = $1',
+    [String(key).slice(0, 255)],
+  );
+  const bucket = result.rows[0];
+  if (!bucket) return { ok: true };
+  const retryAt = new Date(bucket.window_started_at).getTime() + windowMs;
+  if (retryAt <= Date.now() || bucket.request_count < capacity) return { ok: true };
+  return { ok: false, retryAfter: Math.max(1, Math.ceil((retryAt - Date.now()) / 1000)) };
+}
+
 async function consumeToken(key, { capacity, refillPerSec }) {
   const windowMs = Math.ceil((capacity / refillPerSec) * 1000);
   const boundedKey = String(key).slice(0, 255);

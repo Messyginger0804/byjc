@@ -1,6 +1,6 @@
 # Blogs by JC - A Blog Site
 
-Welcome to **Blogs by JC**, a blog site powered by [Next.js](https://nextjs.org/), [Tailwind CSS](https://tailwindcss.com/docs/installation), and [PostgreSQL](https://www.postgresql.org/). This project has evolved from using MDX/Contentlayer to a database-driven approach for more dynamic content management.
+Welcome to **Blogs by JC**, a blog site powered by [Next.js](https://nextjs.org/), [Tailwind CSS](https://tailwindcss.com/docs/installation), and [PostgreSQL](https://www.postgresql.org/). This project has evolved from MDX files to a database-driven approach for more dynamic content management.
 
 ## Project Overview
 
@@ -19,7 +19,7 @@ Welcome to **Blogs by JC**, a blog site powered by [Next.js](https://nextjs.org/
 - **Custom Design:** The site is tailored for a unique and engaging user experience.
 - **Database-Driven:** Blog content is stored in PostgreSQL and fetched via API routes.
 - **Dynamic Routing:** Utilizes Next.js dynamic routing for a smooth and dynamic user experience.
-- **SEO Optimization:** Incorporates next-sitemap for enhanced SEO performance and discoverability.
+- **SEO Optimization:** Serves a generated `/sitemap.xml` and `/robots.txt` from the App Router for discoverability.
 - **Admin API:** Secure API endpoints for creating and managing blog posts.
 
 ## Deployment Notes
@@ -65,8 +65,8 @@ In the creation of **Blogs by JC**, I made use of the following technologies:
 ## Challenges Faced
 Creating Blogs by JC posed several challenges:
 
-- First-Time Utilization: This project marked my first experience with Next.js, Tailwind CSS, and Contentlayer.
-- Database Migration: Migrated from MDX/Contentlayer to PostgreSQL database for dynamic content management.
+- First-Time Utilization: This project marked my first experience with Next.js and Tailwind CSS.
+- Database Migration: Migrated from MDX files to PostgreSQL database for dynamic content management.
 - Learning SQL: Implementing array_to_json() for proper PostgreSQL array handling in API responses.
 
 ## Future Plans

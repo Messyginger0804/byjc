@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useAdminJokes, useJokeEditor } from './_hooks/useAdminJokes';
 import SearchPanel from './_components/SearchPanel';
 import AddJokeForm from './_components/AddJokeForm';
@@ -34,6 +35,12 @@ export default function AdminJokesPage() {
                             Jokes Collection
                         </span>
                     </h1>
+                    <Link
+                        href="/admin/comments"
+                        className="px-6 py-2 rounded-full border border-accent/30 dark:border-accentDark/30 text-sm font-medium hover:bg-accent/10 dark:hover:bg-accentDark/10 transition-colors"
+                    >
+                        Comments
+                    </Link>
                     <button
                         onClick={jokes.handleLogout}
                         className="px-6 py-2 rounded-full border border-accent/30 dark:border-accentDark/30 text-sm font-medium hover:bg-accent/10 dark:hover:bg-accentDark/10 transition-colors cursor-pointer"

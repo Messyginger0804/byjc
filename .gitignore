@@ -60,3 +60,6 @@ memory-bank/db/backup-*.sql
 /db/backup-*.sql
 /db/*.dump
 /db/*.backup
+
+# Local database dumps
+/db/backup-*.sql
