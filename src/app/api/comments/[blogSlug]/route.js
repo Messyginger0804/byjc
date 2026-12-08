@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server';
 import db from '@/lib/drizzle';
 import { blogs, comments } from '../../../../../db/schema.js';
 import { eq, and, desc, gt, lte, sql } from 'drizzle-orm';
-import { commentSchema } from '@/lib/schemas';
-import { rateLimitByIp, readValidatedBody, trustedClientIpErrorResponse } from '@/lib/apiRequest';
+import { commentSchema, validateBody } from '@/lib/schemas';
+import { errorResponse, rateLimitByIp, readJsonBody, trustedClientIpErrorResponse } from '@/lib/apiRequest';
+
+// Hidden form field a person never fills in; bots that fill every input do.
+const HONEYPOT_FIELD = 'hp_field';
+let decoyId = 0;
 
 export async function GET(request, { params }) {
     try {
@@ -39,9 +43,23 @@ export async function POST(request, { params }) {
         const limited = await rateLimitByIp(request, 'comments');
         if (limited) return limited;
 
-        const parsedBody = await readValidatedBody(request, commentSchema);
-        if (!parsedBody.ok) return parsedBody.response;
-        const { name, body } = parsedBody.value;
+        const parsedJson = await readJsonBody(request);
+        if (!parsedJson.ok) return parsedJson.response;
+        const validated = await validateBody(commentSchema, parsedJson.value);
+        if (!validated.ok) {
+            return errorResponse('Validation failed', 400, { errors: validated.errors });
+        }
+        const { name, body } = validated.value;
+
+        // Honeypot: answer exactly like a created comment but store nothing.
+        const trap = parsedJson.value?.[HONEYPOT_FIELD];
+        if (trap !== undefined && trap !== null && trap !== '') {
+            decoyId -= 1;
+            return NextResponse.json(
+                { id: decoyId, name, body, created_at: new Date().toISOString() },
+                { status: 201 }
+            );
+        }
 
         const result = await db.transaction(async (tx) => {
             const blog = await tx.select({ id: blogs.id }).from(blogs).where(and(

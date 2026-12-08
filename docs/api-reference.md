@@ -283,3 +283,32 @@ npm run blog:feature -- --slug=my-post --slot=featured-main
 ```bash
 npm run blog:migrate
 ```
+
+---
+
+## Comment Moderation (admin session)
+
+These endpoints need the `admin_session` cookie from `POST /api/admin/login`. Without a valid session they return `401` and touch nothing.
+
+### GET /api/admin/comments
+
+Lists every comment, including those on unpublished or scheduled posts, newest first.
+
+Query parameters: `limit` (integer 1-100, default 50) and `offset` (integer 0 or more, default 0). Anything else returns `400`.
+
+```json
+{
+  "data": [
+    { "id": 12, "name": "Alice", "body": "Nice post", "created_at": "2026-01-02T12:00:00.000Z", "blog_title": "My Post", "blog_slug": "my-post" }
+  ],
+  "hasMore": false
+}
+```
+
+### DELETE /api/admin/comments/{id}
+
+Permanently deletes one comment. `id` must be digits only (`400` otherwise). Returns `{ "success": true }`, or `404` when the comment does not exist.
+
+### Comment form honeypot
+
+`POST /api/comments/{blogSlug}` accepts an optional `hp_field` string. A non-empty value (whitespace counts) stores nothing and returns the normal `201` response shape with a throwaway negative `id`.
