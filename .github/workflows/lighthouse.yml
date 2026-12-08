@@ -104,10 +104,32 @@ jobs:
           VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
 
-      - name: Upload Lighthouse results
+      - name: Check Lighthouse results are safe to publish
+        id: publish_guard
         if: always()
+        run: |
+          # Reports embed the collect settings, so a run that sent the deployment-protection bypass header
+          # must never publish them. Fail closed: safe only if the directory exists and grep searched it
+          # completely and found nothing (exit status 1); a match (0) or an error (2) means not safe.
+          rc=2
+          if [ -d .lighthouseci ]; then
+            rc=0
+            grep -rqF 'x-vercel-protection-bypass' .lighthouseci || rc=$?
+          fi
+          if [ "$rc" -eq 1 ]; then
+            echo "safe=true" >> "$GITHUB_OUTPUT"
+            echo "No bypass header found in the Lighthouse results."
+          else
+            echo "safe=false" >> "$GITHUB_OUTPUT"
+            echo "Lighthouse results are missing, unreadable or contain the bypass header; they will not be published."
+          fi
+
+      - name: Upload Lighthouse results
+        # Push runs only: pull request runs send the bypass header, which the reports would embed.
+        if: always() && github.event_name == 'push' && steps.publish_guard.outputs.safe == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-results
           path: .lighthouseci/
+          include-hidden-files: true
           retention-days: 30
