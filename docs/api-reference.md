@@ -6,13 +6,21 @@ This documents the REST API endpoints for Blogs by JC. All endpoints return JSON
 
 ## Authentication
 
-Some endpoints require a shared API secret. Include it in request headers:
+Some endpoints require a shared API secret. Send it in either of these request headers:
 
 ```
-BLOG_API_SECRET: your-secret-key
+x-blog-secret: <secret>
 ```
 
-For local development, set `BLOG_API_SECRET` in `.env.local`. For production, use `BLOG_API_SECRET_PROD`.
+```
+Authorization: Bearer <secret>
+```
+
+If both are sent, `x-blog-secret` is used. The server compares the value with the `BLOG_API_SECRET` environment variable. For local development, set `BLOG_API_SECRET` in `.env.local`. For production, use `BLOG_API_SECRET_PROD`.
+
+`GET /api/jokes` and `POST /api/jokes` also accept the secret (instead of an admin session), but only from `x-blog-secret`; the Bearer form is not read there.
+
+**Failed attempts are limited.** A missing or wrong secret returns `401`. After 5 failed attempts from one client address, every request from that address, including one with the correct secret, returns `429 Too Many Requests` with a `Retry-After` header (seconds). The limit is a fixed window: the count resets in full 150 seconds after the first failure in the window, so the address is free again within 150 seconds. A correct secret never counts against the limit, and other addresses are not affected, except that addresses inside one IPv6 /64 share a bucket and, when the platform's client address cannot be trusted, all callers share one bucket. On `GET` and `POST /api/jokes`, only requests that send `x-blog-secret` are counted; a limited address with the correct secret is not given the secret's access and falls back to the admin session check.
 
 ---
 
@@ -146,7 +154,7 @@ All endpoints return consistent error responses:
 
 Creates a new blog post.
 
-**Authentication:** Required (BLOG_API_SECRET in header)
+**Authentication:** Required (`x-blog-secret: <secret>` or `Authorization: Bearer <secret>`; see Authentication for the `429` limit)
 
 **Request Body:**
 ```json
@@ -184,7 +192,7 @@ Creates a new blog post.
 ```bash
 curl -X POST https://www.byjc.dev/api/blogs \
   -H "Content-Type: application/json" \
-  -H "BLOG_API_SECRET: your-secret" \
+  -H "x-blog-secret: <secret>" \
   -d '{"title":"New Post","description":"Description","content":"# Content","author":"Jeremy Ashley"}'
 ```
 
@@ -194,7 +202,7 @@ curl -X POST https://www.byjc.dev/api/blogs \
 
 Updates an existing blog post (currently only supports updating featured_slot).
 
-**Authentication:** Required (BLOG_API_SECRET in header)
+**Authentication:** Required (`x-blog-secret: <secret>` or `Authorization: Bearer <secret>`; see Authentication for the `429` limit)
 
 **URL Parameters:**
 - `slug` (string): The blog post slug
@@ -215,7 +223,7 @@ Updates an existing blog post (currently only supports updating featured_slot).
 ```bash
 curl -X PATCH https://www.byjc.dev/api/blogs/my-post \
   -H "Content-Type: application/json" \
-  -H "BLOG_API_SECRET: your-secret" \
+  -H "x-blog-secret: <secret>" \
   -d '{"featured_slot": "featured-main"}'
 ```
 

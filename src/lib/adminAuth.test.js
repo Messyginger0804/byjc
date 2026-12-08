@@ -165,3 +165,31 @@ describe('requireAdminSession', () => {
         expect(res.status).toBe(401);
     });
 });
+
+
+describe('verifyAdminToken algorithm and role pinning', () => {
+    beforeEach(() => { process.env.ADMIN_JWT_SECRET = TEST_SECRET; });
+    afterEach(() => { delete process.env.ADMIN_JWT_SECRET; });
+    const key = () => new TextEncoder().encode(TEST_SECRET);
+    const make = (claims, alg = 'HS256', exp = '1h') =>
+        new SignJWT(claims).setProtectedHeader({ alg }).setIssuedAt().setExpirationTime(exp).sign(key());
+
+    it('rejects an HS512 token signed with the same secret', async () => {
+        const token = await make({ role: 'admin' }, 'HS512');
+        await expect(verifyAdminToken(token)).rejects.toThrow();
+        expect((await requireAdminSession(makeRequest(token))).status).toBe(401);
+    });
+
+    it('rejects a token without a role and one with role user', async () => {
+        for (const claims of [{}, { role: 'user' }, { role: ['admin'] }]) {
+            const token = await make(claims);
+            await expect(verifyAdminToken(token)).rejects.toThrow();
+            expect((await requireAdminSession(makeRequest(token))).status).toBe(401);
+        }
+    });
+
+    it('accepts a normal admin token and rejects an expired one', async () => {
+        expect((await verifyAdminToken(await make({ role: 'admin' }))).role).toBe('admin');
+        await expect(verifyAdminToken(await make({ role: 'admin' }, 'HS256', '-1h'))).rejects.toThrow();
+    });
+});

@@ -78,7 +78,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-    const authError = requireBlogApiAuth(request);
+    const authError = await requireBlogApiAuth(request);
     if (authError) return authError;
 
     let clientIp;

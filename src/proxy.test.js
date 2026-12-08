@@ -144,6 +144,62 @@ describe('proxy non-admin routing', () => {
     });
 });
 
+describe('proxy admin token pinning', () => {
+    const cookieFor = async (claims, alg = 'HS256', exp = '1h') => {
+        const token = await new SignJWT(claims).setProtectedHeader({ alg }).setExpirationTime(exp).sign(new TextEncoder().encode(SECRET));
+        return `admin_session=${token}`;
+    };
+    const run = async (cookie) => proxy(req('https://byjc.dev/admin/blogs', { cookie }));
+
+    it('accepts a normal admin token', async () => {
+        expect(isNext(await run(await cookieFor({ role: 'admin' })))).toBe(true);
+    });
+
+    it('rejects HS512, a missing role, role user and an expired token', async () => {
+        const bad = [
+            await cookieFor({ role: 'admin' }, 'HS512'),
+            await cookieFor({}),
+            await cookieFor({ role: 'user' }),
+            await cookieFor({ role: 'admin' }, 'HS256', '-1h'),
+        ];
+        for (const cookie of bad) {
+            const res = await run(cookie);
+            expect(isNext(res)).toBe(false);
+            expect(res.headers.get('location')).toBe('https://byjc.dev/admin/login');
+        }
+    });
+});
+
+describe('proxy redirects never change host', () => {
+    const cases = [
+        ['//3232235777', 'resume'],
+        ['//localhost', 'resume'],
+        ['//example.org/x', 'resume'],
+        ['/\\evil', 'resume'],
+        ['/%2Fevil', 'resume'],
+        ['//', 'resume'],
+        ['//example.org/x?a=1&b=2', 'resume'],
+        ['//3232235777', 'blogs'],
+        ['//example.org/x?a=1', 'about'],
+        ['///example', 'contact'],
+    ];
+
+    it.each(cases)('keeps %s on byjc.dev for the %s subdomain', async (path, sub) => {
+        const host = `${sub}.byjc.dev`;
+        const res = await proxy(req(`https://${host}${path}`, { host }));
+        const location = res.headers.get('location');
+        const target = new URL(location);
+        expect(target.host).toBe('byjc.dev');
+        expect(target.protocol).toBe('https:');
+        if (path.includes('?')) expect(target.search).toBe(path.slice(path.indexOf('?')));
+    });
+
+    it('collapses leading slashes into one and keeps the rest of the path', async () => {
+        const res = await proxy(req('https://resume.byjc.dev//example.org/x?a=1', { host: 'resume.byjc.dev' }));
+        expect(res.headers.get('location')).toBe('https://byjc.dev/example.org/x?a=1');
+    });
+});
+
 describe('proxy config', () => {
     it('exposes a matcher that skips _next, api and file paths', () => {
         const re = new RegExp(`^${config.matcher[0]}$`);
