@@ -80,8 +80,10 @@ jobs:
           if [ "$IS_PR" = "true" ] && [ -n "$VERCEL_BYPASS" ]; then
             echo "::add-mask::$VERCEL_BYPASS"
             CONFIG="$RUNNER_TEMP/lighthouserc.bypass.json"
-            jq --arg v "$VERCEL_BYPASS" \
-              '.ci.collect.settings.extraHeaders = {"x-vercel-protection-bypass": $v}' \
+            # Reports embed the header, so this config also keeps them off public storage (written outside the workspace).
+            jq --arg v "$VERCEL_BYPASS" --arg out "$RUNNER_TEMP/lighthouse-reports" \
+              '.ci.collect.settings.extraHeaders = {"x-vercel-protection-bypass": $v}
+               | .ci.upload = {"target": "filesystem", "outputDir": $out}' \
               "$LHCI_CONFIG" > "$CONFIG"
           elif [ "$IS_PR" = "true" ]; then
             # No bypass secret: audit only if the preview is publicly reachable, never Vercel's protection page.
