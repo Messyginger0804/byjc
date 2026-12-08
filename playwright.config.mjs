@@ -14,7 +14,7 @@ export default defineConfig({
     browserName: 'chromium',
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
-    command: `npm run dev -- -p ${port}`,
+    command: `npm run dev -- -H 127.0.0.1 -p ${port}`,
     url: `${localBaseUrl}/api/health/live`,
     // Never adopt an unidentified server on this port; use PLAYWRIGHT_BASE_URL to target one explicitly.
     reuseExistingServer: false,
