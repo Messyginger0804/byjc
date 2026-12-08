@@ -42,7 +42,7 @@ export const blogs = pgTable('blogs', {
     // CHECK: featured_slot must be a valid slot value or null
     check('featured_slot_check',
         sql`${table.featured_slot} IS NULL OR ${table.featured_slot} IN ('featured-main','featured-secondary-1','featured-secondary-2')`),
-]);
+]).enableRLS();
 
 export const comments = pgTable('comments', {
     id:         serial('id').primaryKey(),
@@ -54,7 +54,7 @@ export const comments = pgTable('comments', {
     index('comments_blog_id_idx').on(table.blog_id),
     // Composite: comment listing per blog, ordered by date
     index('comments_blog_created_idx').on(table.blog_id, table.created_at),
-]);
+]).enableRLS();
 
 export const rateLimitBuckets = pgTable('rate_limit_buckets', {
     key:               varchar('key', { length: 255 }).primaryKey(),
@@ -63,7 +63,7 @@ export const rateLimitBuckets = pgTable('rate_limit_buckets', {
     expires_at:        timestamp('expires_at', { withTimezone: true }).notNull(),
 }, (table) => [
     index('rate_limit_buckets_expires_at_idx').on(table.expires_at),
-]);
+]).enableRLS();
 
 export const jokes = pgTable('jokes', {
     id:         serial('id').primaryKey(),
@@ -81,4 +81,4 @@ export const jokes = pgTable('jokes', {
     // CHECK: top10_rank must be 1-10 or null
     check('top10_rank_check',
         sql`${table.top10_rank} IS NULL OR (${table.top10_rank} >= 1 AND ${table.top10_rank} <= 10)`),
-]);
+]).enableRLS();
