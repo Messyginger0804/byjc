@@ -1,6 +1,6 @@
 # App architecture
 
-Blogs by JC is a Next.js blog site (`next` ^16.4.2, React ^19, App Router, JavaScript only; see `package.json`). Node 22.x is required (`engines`). Path alias `@/` maps to `src/` (`jsconfig.json`, `vitest.config.mjs`).
+Blogs by JC is a Next.js blog site (`next` ^16.4.2, React ^19, App Router, JavaScript only; see `package.json`). Node 26.x is required (`engines`). Path alias `@/` maps to `src/` (`jsconfig.json`, `vitest.config.mjs`).
 
 ## Layout
 - `src/app/`: pages and API routes. Pages: `page.js` (home), `about`, `blogs`, `blogs/[slug]`, `categories/[slug]`, `contact`, `jokes`, `portfolio`, `privacy-policy`, `resume`, `admin`. `feed.xml/route.js` serves the RSS feed.
