@@ -31,7 +31,6 @@ services:
       - ./postcss.config.js:/app/postcss.config.js:ro
       - ./jsconfig.json:/app/jsconfig.json:ro
       - ./drizzle.config.js:/app/drizzle.config.js:ro
-      - ./next-sitemap.config.mjs:/app/next-sitemap.config.mjs:ro
       - /app/node_modules
       - next_cache:/app/.next
     depends_on:

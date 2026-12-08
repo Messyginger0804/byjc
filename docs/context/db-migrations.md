@@ -12,11 +12,11 @@
 3. Review the SQL. Some migrations are hand-written (`0001`, `0003`, `0004`); `0005` is a no-op that only records a snapshot after a hand-written repair, so later generation does not re-propose the change.
 4. `npm run db:migrate` against a local database, then commit the SQL, snapshot and journal together.
 
-`npm run db:push` and `npm run db:studio` also exist (`drizzle-kit push` / `studio`).
+`npm run db:studio` also exists (`drizzle-kit studio`). There is no `db:push` script; schema changes go through migrations.
 
 ## How migrations are applied
 - `npm run db:migrate` runs `scripts/run-migration.js`: it builds a `pg` pool from `getDatabaseConfig()` and calls the Drizzle migrator on `./db/migrations`.
-- Migrations are applied by running that script; nothing in `package.json` or the `Dockerfile` runs them on build or start (`build` is `next build`, `postbuild` is `next-sitemap`, the production stage runs `node server.js`). `README.md` "Deployment Notes" says to migrate before promoting a deployment that has new migrations.
+- Migrations are applied by running that script; nothing in `package.json` or the `Dockerfile` runs them on build or start (`build` is `next build`, the production stage runs `node server.js`). `README.md` "Deployment Notes" says to migrate before promoting a deployment that has new migrations.
 - `npm run db:migrate:prod` runs the same script after `scripts/with-prod-db.js`, which copies `PROD_DATABASE_URL` (from `.env.local`) into `DATABASE_URL` and `POSTGRES_URL` and throws if it is unset.
 - Take a database backup before any deliberate migration of a deployed database, treat every deployed environment as holding real data, and never run migrations, seed scripts or destructive one-off scripts against one as a test; use the local database.
 - CI (`.github/workflows/ci.yml`, job `migrations`) applies all migrations to a disposable PostgreSQL 16, then runs `scripts/verify-legacy-migration.mjs` against a second empty database. Unit tests and the build are a separate job (`test`).

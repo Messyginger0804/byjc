@@ -11,7 +11,7 @@ COPY package.json package-lock.json* ./
 RUN npm ci --ignore-scripts
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# The postbuild sitemap step needs the production environment and canonical URL.
+# The production build needs the canonical URL (sitemap, robots and feed hosts).
 ARG NEXT_PUBLIC_PROD_URL=https://www.byjc.dev
 ENV NODE_ENV=production
 ENV NEXT_PUBLIC_PROD_URL=$NEXT_PUBLIC_PROD_URL
