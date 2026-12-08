@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getBlogImage } from '@/lib/blogPresentation';
 import ImageWithRetry from './ImageWithRetry';
 
 vi.mock('next/image', () => ({
@@ -119,5 +120,13 @@ describe('ImageWithRetry', () => {
         expect(container.querySelector('img')).toBe(first);
         act(() => { vi.advanceTimersByTime(450); });
         expect(container.querySelector('img')).not.toBe(first);
+    });
+
+    it('shows the fallback at once, with no retry, for a stored image on a disallowed host', () => {
+        const blog = { image_url: 'https://example.org/a.jpg' };
+        const { container } = render(<ImageWithRetry src={getBlogImage(blog)} alt="a" retries={3} retryDelay={1000} />);
+        expect(container.querySelector('img').getAttribute('src')).toBe('/blog-images/fadedcomputer.jpg');
+        // Nothing is queued: no timers pending, source unchanged.
+        expect(vi.getTimerCount()).toBe(0);
     });
 });

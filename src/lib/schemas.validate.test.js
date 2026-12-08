@@ -109,3 +109,19 @@ describe('validateBody', () => {
         expect(r).toEqual({ ok: false, errors: ['boom'] });
     });
 });
+
+describe('validate: blog image_url host allow-list', () => {
+    it('rejects a disallowed image host on create and on update', async () => {
+        const bad = { image_url: 'https://example.org/a.png' };
+        expect(await errorsFor(blogSchema, { ...validBlog, ...bad })).toEqual(['Image host is not allowed']);
+        expect(await errorsFor(blogPatchSchema, bad)).toEqual(['Image host is not allowed']);
+    });
+
+    it('still accepts relative paths, allowed hosts, null and a missing image', async () => {
+        for (const image_url of ['/blog-images/a.jpg', 'https://framerusercontent.com/a.png', null]) {
+            expect(await errorsFor(blogSchema, { ...validBlog, image_url })).toBeNull();
+            expect(await errorsFor(blogPatchSchema, { image_url })).toBeNull();
+        }
+        expect(await errorsFor(blogSchema, validBlog)).toBeNull();
+    });
+});

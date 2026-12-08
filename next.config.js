@@ -1,5 +1,6 @@
 import bundleAnalyzer from '@next/bundle-analyzer';
 import { contentSecurityPolicy } from './src/lib/contentSecurity.js';
+import { ALLOWED_IMAGE_HOSTS } from './src/lib/imageHosts.js';
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
@@ -15,13 +16,11 @@ const nextConfig = withBundleAnalyzer({
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 3600,
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'framerusercontent.com',
-        pathname: '/**',
-      },
-    ],
+    remotePatterns: ALLOWED_IMAGE_HOSTS.map((hostname) => ({
+      protocol: 'https',
+      hostname,
+      pathname: '/**',
+    })),
   },
   experimental: {
     optimizePackageImports: [],
