@@ -19,7 +19,8 @@ export async function signAdminToken() {
 }
 
 export async function verifyAdminToken(token) {
-    const { payload } = await jwtVerify(token, await getSecret());
+    const { payload } = await jwtVerify(token, await getSecret(), { algorithms: ['HS256'] });
+    if (payload.role !== 'admin') throw new Error('Token does not carry the admin role');
     return payload;
 }
 

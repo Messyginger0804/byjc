@@ -1,4 +1,5 @@
 import { parseBlogDateToUtc } from './dateUtils.js';
+import { isAllowedImageUrl } from './imageHosts.js';
 
 const REQUIRED_ERROR = { ok: false, errors: ['This field is required'] };
 const fail = (message) => ({ ok: false, errors: [message] });
@@ -24,7 +25,9 @@ function stringField(value, rules = {}) {
   const early = checkStringPresence(value, rules);
   if (early) return early;
   const str = value.trim();
-  const message = stringLengthError(str, rules) || (rules.matches && !rules.matches.test(str) ? 'Invalid format' : null);
+  const message = stringLengthError(str, rules)
+    || (rules.matches && !rules.matches.test(str) ? 'Invalid format' : null)
+    || (rules.imageUrl && !isAllowedImageUrl(str) ? 'Image host is not allowed' : null);
   return message ? fail(message) : { ok: true, value: str };
 }
 
@@ -128,7 +131,7 @@ export const blogSchema = buildValidator({
   slug: { type: 'string', trim: true, matches: slugRegex, max: 120, required: true },
   author: { type: 'string', trim: true, max: 80, optional: true },
   tags: { type: 'array', of: { trim: true, max: 40 }, max: 20, optional: true },
-  image_url: { type: 'string', trim: true, max: 500, optional: true, nullable: true },
+  image_url: { type: 'string', trim: true, max: 500, imageUrl: true, optional: true, nullable: true },
   is_published: { type: 'boolean', optional: true },
   is_featured: { type: 'boolean', optional: true },
   featured_slot: { type: 'string', optional: true, nullable: true },
@@ -145,7 +148,7 @@ export const blogPatchSchema = buildValidator({
   slug: { type: 'string', trim: true, matches: slugRegex, max: 120 },
   author: { type: 'string', trim: true, max: 80 },
   tags: { type: 'array', of: { trim: true, max: 40 }, max: 20, optional: true },
-  image_url: { type: 'string', trim: true, max: 500, nullable: true },
+  image_url: { type: 'string', trim: true, max: 500, imageUrl: true, nullable: true },
   is_published: { type: 'boolean', optional: true },
   is_featured: { type: 'boolean', optional: true },
   featured_slot: { type: 'string', optional: true, nullable: true },

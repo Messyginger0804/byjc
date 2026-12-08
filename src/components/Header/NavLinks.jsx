@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { normalizePathname } from '@/lib/routePath';
 import { m } from 'motion/react';
 import { navItems, externalNavItem, isActivePath } from './navItems';
 
@@ -10,7 +11,7 @@ import { navItems, externalNavItem, isActivePath } from './navItems';
  * @param {{ baseUrl?: string }} props
  */
 export default function NavLinks({ baseUrl = '' }) {
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
 
   return (
     <ul className="flex items-center gap-0.5">

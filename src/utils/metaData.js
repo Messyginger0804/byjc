@@ -11,7 +11,7 @@ const siteMetadata = {
     theme: 'system',
     siteUrl,
     siteLogo: '/profile.png',
-    socialBanner: '/social-banner.png',
+    socialBanner: '/opengraph-image',
     email: 'j.c.ashley4363@gmail.com',
     company: 'https://dfwsc.com',
     discord: "https://discordapp.com/users/1033153137923596379",

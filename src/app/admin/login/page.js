@@ -40,8 +40,9 @@ export default function AdminLoginPage() {
                 
                 <form onSubmit={handleSubmit} className="w-full flex flex-col gap-6">
                     <div className="flex flex-col gap-2">
-                        <label className="text-sm font-medium opacity-70 ml-1">Password</label>
+                        <label htmlFor="admin-password" className="text-sm font-medium opacity-70 ml-1">Password</label>
                         <input
+                            id="admin-password"
                             type="password"
                             placeholder="••••••••"
                             value={password}

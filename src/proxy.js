@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { jwtVerify } from "jose";
+import { verifyAdminToken } from "@/lib/adminAuth";
 
 const EXTERNAL_REDIRECTS = {
   github:   "https://github.com/Messyginger0804",
@@ -18,6 +18,18 @@ const INTERNAL_REWRITES = {
   jokes:     "/jokes",
 };
 
+const SITE_ORIGIN = "https://byjc.dev";
+
+// Build the target from parts so the host can never change: leading slashes are
+// collapsed (a "//host" path would otherwise be read as a protocol-relative URL)
+// and path and query are set separately on a URL with the fixed origin.
+function siteUrl(path, search = "") {
+  const dest = new URL(SITE_ORIGIN);
+  dest.pathname = `/${String(path).replace(/^\/+/, "")}`;
+  dest.search = search;
+  return dest;
+}
+
 async function handleAdminAuth(req) {
   const { pathname } = req.nextUrl;
   if (pathname === "/admin/login") return NextResponse.next();
@@ -28,8 +40,7 @@ async function handleAdminAuth(req) {
   }
 
   try {
-    const secret = new TextEncoder().encode(process.env.ADMIN_JWT_SECRET);
-    await jwtVerify(token, secret);
+    await verifyAdminToken(token);
     return NextResponse.next();
   } catch {
     return NextResponse.redirect(new URL("/admin/login", req.url));
@@ -59,10 +70,10 @@ export async function proxy(req) {
 
   if (sub === "resume") {
     if (p === "/") {
-      const dest = new URL(`/resume${url.search}`, "https://byjc.dev");
+      const dest = siteUrl("/resume", url.search);
       return NextResponse.redirect(dest, { status: 302 });
     }
-    const dest = new URL(`${p}${url.search}`, "https://byjc.dev");
+    const dest = siteUrl(p, url.search);
     return NextResponse.redirect(dest, { status: 308 });
   }
 
@@ -72,7 +83,7 @@ export async function proxy(req) {
 
   if (INTERNAL_REWRITES[sub]) {
     if (p !== "/") {
-      const dest = new URL(`${p}${url.search}`, "https://byjc.dev");
+      const dest = siteUrl(p, url.search);
       return NextResponse.redirect(dest, { status: 308 });
     }
 
