@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
@@ -12,23 +12,34 @@ export default function AdminCommentsPage() {
     const [rows, setRows] = useState([]);
     const [hasMore, setHasMore] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const inFlight = useRef(false);
     const [loadError, setLoadError] = useState(false);
     const [confirmingId, setConfirmingId] = useState(null);
     const [deletingId, setDeletingId] = useState(null);
     const [deleteError, setDeleteError] = useState('');
 
     const loadPage = useCallback(async (offset) => {
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setLoadingMore(true);
         setLoadError(false);
         try {
             const res = await fetch(`/api/admin/comments?limit=${PAGE_SIZE}&offset=${offset}`);
             if (res.status === 401) { router.push('/admin/login'); return; }
             if (!res.ok) throw new Error('Failed to load comments');
             const { data, hasMore: more } = await res.json();
-            setRows((prev) => (offset === 0 ? data : [...prev, ...data]));
+            setRows((prev) => {
+                if (offset === 0) return data;
+                const seen = new Set(prev.map((r) => r.id));
+                return [...prev, ...data.filter((r) => !seen.has(r.id))];
+            });
             setHasMore(more);
         } catch {
             setLoadError(true);
         } finally {
+            inFlight.current = false;
+            setLoadingMore(false);
             setLoading(false);
         }
     }, [router]);
@@ -74,6 +85,11 @@ export default function AdminCommentsPage() {
                 )}
                 {loadError && (
                     <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">Comments could not be loaded.</p>
+                )}
+                {loadError && rows.length === 0 && (
+                    <button type="button" onClick={() => loadPage(0)} disabled={loadingMore} className={`${buttonClass} mb-4`}>
+                        Try again
+                    </button>
                 )}
 
                 {loading ? (
@@ -129,7 +145,7 @@ export default function AdminCommentsPage() {
 
                 {hasMore && (
                     <div className="mt-8 text-center">
-                        <button type="button" onClick={() => loadPage(rows.length)} className={buttonClass}>
+                        <button type="button" onClick={() => loadPage(rows.length)} disabled={loadingMore} className={buttonClass}>
                             Load more
                         </button>
                     </div>

@@ -155,4 +155,47 @@ describe('admin comments page', () => {
         await screen.findByText('Person 2');
         expect(screen.getByRole('link', { name: 'Jokes' }).getAttribute('href')).toBe('/admin/jokes');
     });
+
+    it('sends one request for two quick clicks on Load more and disables the button meanwhile', async () => {
+        let release;
+        routes.list = (url) => {
+            if (url.includes('offset=0')) return json(200, { data: [row(3), row(2)], hasMore: true });
+            return new Promise((resolve) => { release = () => resolve(json(200, { data: [row(1)], hasMore: false })); });
+        };
+        render(<AdminCommentsPage />);
+        await screen.findByText('Person 3');
+        const button = screen.getByRole('button', { name: 'Load more' });
+        fireEvent.click(button);
+        fireEvent.click(button);
+        expect(global.fetch.mock.calls.filter(([url]) => url.includes('offset=2'))).toHaveLength(1);
+        expect(button.disabled).toBe(true);
+        release();
+        await screen.findByText('Person 1');
+        expect(screen.getAllByText('Person 1')).toHaveLength(1);
+    });
+
+    it('does not render a comment twice when a page returns an id already shown', async () => {
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+        routes.list = (url) => (url.includes('offset=0')
+            ? json(200, { data: [row(3), row(2)], hasMore: true })
+            : json(200, { data: [row(2), row(1)], hasMore: false }));
+        render(<AdminCommentsPage />);
+        await screen.findByText('Person 3');
+        fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+        await screen.findByText('Person 1');
+        expect(screen.getAllByText('Person 2')).toHaveLength(1);
+        expect(errors).not.toHaveBeenCalled();
+        errors.mockRestore();
+    });
+
+    it('offers Try again when the first load fails and reloads the first page', async () => {
+        let calls = 0;
+        routes.list = () => (calls++ === 0 ? json(500, {}) : json(200, { data: [row(1)], hasMore: false }));
+        render(<AdminCommentsPage />);
+        expect((await screen.findByRole('alert')).textContent).toBe('Comments could not be loaded.');
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(await screen.findByText('Person 1')).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(global.fetch.mock.calls[1][0]).toBe('/api/admin/comments?limit=50&offset=0');
+    });
 });
