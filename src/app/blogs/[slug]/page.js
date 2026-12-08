@@ -11,12 +11,13 @@ import Tag from "@/components/Elements/Tag";
 import siteMetadata from "@/utils/metaData";
 import { getPublishedBlogBySlug } from "@/lib/queries/blogs";
 import { slug } from "github-slugger";
-import GithubSlugger from "github-slugger";
 import ImageWithRetry from "@/components/UI/ImageWithRetry";
 import CommentsSection from "@/components/Comments/CommentsSection";
 import readingTime from "reading-time";
 import { notFound } from "next/navigation";
 import { getBlogImage, getPrimaryBlogTag } from "@/lib/blogPresentation";
+import { DEFAULT_SOCIAL_IMAGE } from "@/lib/metadata";
+import { computeToc } from "@/lib/toc";
 import JsonLd from "@/components/JsonLd";
 import ParallaxMedia from "@/components/Blog/ParallaxMedia";
 import ScrollProgress from "@/components/Motion/ScrollProgress";
@@ -31,22 +32,11 @@ const getBlog = cache(async function getBlog(slugParam) {
     return getPublishedBlogBySlug(slugParam);
 });
 
-function computeToc(rawContent) {
-    const slugger = new GithubSlugger();
-    const headingRegex = /^(?<flag>#{1,6})\s+(?<content>.+)$/gm;
-    return Array.from(rawContent.matchAll(headingRegex)).map(({ groups }) => ({
-        level: groups.flag.length === 1 ? "one" : groups.flag.length === 2 ? "two" : "three",
-        text: groups.content,
-        slug: groups.content ? slugger.slug(groups.content) : undefined,
-    }));
-}
-
-function getOgImageUrl(imageUrl) {
-    if (!imageUrl) {
-        return `${siteMetadata.siteUrl}${siteMetadata.socialBanner}`;
-    }
-
-    return imageUrl.includes('http') ? imageUrl : `${siteMetadata.siteUrl}${imageUrl}`;
+function getOgImageUrl(blog) {
+    const image = getBlogImage(blog);
+    // A post without its own usable image shares the generated default card.
+    const imageUrl = image === getBlogImage(null) ? DEFAULT_SOCIAL_IMAGE : image;
+    return /^https?:/i.test(imageUrl) ? imageUrl : `${siteMetadata.siteUrl}${imageUrl}`;
 }
 
 export async function generateMetadata({ params }) {
@@ -56,7 +46,7 @@ export async function generateMetadata({ params }) {
 
     const publishedAt = new Date(blog.published_at).toISOString();
     const modifiedAt = new Date(blog.updated_at || blog.published_at).toISOString();
-    const ogImages = [{ url: getOgImageUrl(getBlogImage(blog)) }];
+    const ogImages = [{ url: getOgImageUrl(blog) }];
 
     return {
         title: blog.title,
@@ -111,7 +101,7 @@ export default async function BlogPage({ params }) {
         "@type": "BlogPosting",
         "headline": blog.title,
         "description": blog.description,
-        "image": [getOgImageUrl(image)],
+        "image": [getOgImageUrl(blog)],
         "datePublished": new Date(blog.published_at).toISOString(),
         "dateModified": new Date(blog.updated_at || blog.published_at).toISOString(),
         "author": [{ "@type": "Person", "name": blog.author || siteMetadata.author, "url": siteMetadata.portfolio }],

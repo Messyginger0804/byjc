@@ -1,6 +1,7 @@
 "use client";
 import React, { useId, useRef, useState } from "react";
 import { ToastContainer, toast } from 'react-toastify';
+import "react-toastify/dist/ReactToastify.css";
 import emailjs from '@emailjs/browser';
 import Image from "next/image";
 import me from "../../../public/bitmoji1.png"

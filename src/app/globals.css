@@ -789,3 +789,6 @@ html.motion-failed [data-motion-hidden] {
   .svc-card:hover .svc-dev-phone { translate: 6px -3px; }
   .svc-card:hover .svc-flow { stroke-width: 3; }
 }
+
+/* Code comments: github-dark's #6A737D is 3.05:1 on the #24292e block; #8b949e is 4.77:1. */
+.article-prose pre span[style*="color:#6A737D" i] { color: #8b949e !important; }

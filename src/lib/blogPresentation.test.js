@@ -32,4 +32,15 @@ describe('blog presentation fallbacks', () => {
         expect(getPrimaryBlogTag({ tags: [42, null] })).toBe(DEFAULT_BLOG_TAG);
         expect(getPrimaryBlogTag({ tags: 7 })).toBe(DEFAULT_BLOG_TAG);
     });
+
+    it('uses the default image for a stored image on a host next/image rejects', () => {
+        expect(getBlogImage({ image_url: 'https://example.org/a.png' })).toBe(DEFAULT_BLOG_IMAGE);
+        expect(getBlogImage({ image_url: 'https://framerusercontent.com/a.png' })).toBe('https://framerusercontent.com/a.png');
+    });
+
+    it('uses the default image for an http, ported or credentialed URL on an allowed host', () => {
+        for (const image_url of ['http://framerusercontent.com/a.png', 'https://framerusercontent.com:8080/a.png', 'https://u:p@framerusercontent.com/a.png']) {
+            expect(getBlogImage({ image_url })).toBe(DEFAULT_BLOG_IMAGE);
+        }
+    });
 });
