@@ -37,4 +37,10 @@ describe('blog presentation fallbacks', () => {
         expect(getBlogImage({ image_url: 'https://example.org/a.png' })).toBe(DEFAULT_BLOG_IMAGE);
         expect(getBlogImage({ image_url: 'https://framerusercontent.com/a.png' })).toBe('https://framerusercontent.com/a.png');
     });
+
+    it('uses the default image for an http, ported or credentialed URL on an allowed host', () => {
+        for (const image_url of ['http://framerusercontent.com/a.png', 'https://framerusercontent.com:8080/a.png', 'https://u:p@framerusercontent.com/a.png']) {
+            expect(getBlogImage({ image_url })).toBe(DEFAULT_BLOG_IMAGE);
+        }
+    });
 });

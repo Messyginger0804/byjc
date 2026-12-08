@@ -124,4 +124,10 @@ describe('validate: blog image_url host allow-list', () => {
         }
         expect(await errorsFor(blogSchema, validBlog)).toBeNull();
     });
+
+    it('rejects an http image URL on an allowed host on create and on update', async () => {
+        const bad = { image_url: 'http://framerusercontent.com/a.png' };
+        expect(await errorsFor(blogSchema, { ...validBlog, ...bad })).toEqual(['Image host is not allowed']);
+        expect(await errorsFor(blogPatchSchema, bad)).toEqual(['Image host is not allowed']);
+    });
 });
