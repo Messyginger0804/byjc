@@ -269,9 +269,3 @@ This reads an MD file with YAML frontmatter and creates the blog via the API.
 ```bash
 npm run blog:feature -- --slug=my-post --slot=featured-main
 ```
-
-### Migrate Blogs (development)
-
-```bash
-npm run blog:migrate
-```
