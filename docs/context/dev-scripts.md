@@ -2,6 +2,9 @@
 
 All commands run from the repo root. Dependencies come from `npm ci` (`package-lock.json`).
 
+## Fonts
+Fonts are self-hosted (`next/font/local`, woff2 files and OFL texts in `src/app/fonts/`), so the build needs no network.
+
 ## Local setup
 `npm run dev:docker` (`scripts/dev-docker.sh`) runs `docker compose up --build app`: it starts the `db` service, then the `app` container, which generates `ADMIN_JWT_SECRET` and `BLOG_API_SECRET` (and an admin password, printed once) when unset, runs `npm run db:migrate`, and starts `npm run dev`. The app is on `APP_PORT` (default 3002).
 

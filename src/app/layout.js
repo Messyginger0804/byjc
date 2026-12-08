@@ -1,6 +1,6 @@
 import { cssFunc } from '@/utils';
 import './globals.css'
-import { Manrope, Space_Grotesk, JetBrains_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import siteMetadata from '@/utils/metaData';
 import Script from 'next/script';
 import Header from '@/components/Header/Header';
@@ -10,23 +10,28 @@ import InsightBanner from '@/components/Portfolio/InsightBanner';
 import FloatingContactButton from '@/components/Contact/FloatingContactButton';
 import MotionProvider from '@/components/Motion/MotionProvider';
 
-const manrope = Manrope({
-  subsets: ['latin'],
+// Self-hosted variable fonts (latin subset); see src/app/fonts/README.md.
+const manrope = localFont({
+  src: './fonts/manrope-latin-wght-normal.woff2',
+  weight: '200 800',
+  style: 'normal',
   display: "swap",
   variable: "--font-mr",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
+const spaceGrotesk = localFont({
+  src: './fonts/space-grotesk-latin-wght-normal.woff2',
+  weight: '500 700',
+  style: 'normal',
   display: "swap",
-  weight: ['500', '600', '700'],
   variable: "--font-sg",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
+const jetbrainsMono = localFont({
+  src: './fonts/jetbrains-mono-latin-wght-normal.woff2',
+  weight: '400 500',
+  style: 'normal',
   display: "swap",
-  weight: ['400', '500'],
   preload: false,
   variable: "--font-jb",
 });
