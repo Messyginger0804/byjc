@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock('./db.js', () => ({ default: { query: mocks.query } }));
 
-import { checkRateLimit, getClientIp, ipv6Prefix64, TrustedClientIpError } from './rateLimit.js';
+import { checkRateLimit, peekRateLimit, getClientIp, ipv6Prefix64, TrustedClientIpError } from './rateLimit.js';
 
 describe('getClientIp', () => {
     const request = (headers) => ({ headers: new Headers(headers) });
@@ -127,6 +127,47 @@ describe('checkRateLimit', () => {
             .mockResolvedValueOnce({ rows: [{ request_count: 21, window_started_at: new Date() }] });
         const result = await checkRateLimit('comments:2001:db8::7', { capacity: 5, refillPerSec: 5 / 60 });
         expect(result.ok).toBe(false);
+    });
+});
+
+describe('peekRateLimit', () => {
+    beforeEach(() => mocks.query.mockReset());
+    const opts = { capacity: 5, refillPerSec: 1 / 30 };
+
+    it('reports ok with no row and never writes', async () => {
+        mocks.query.mockResolvedValueOnce({ rows: [] });
+        await expect(peekRateLimit('blogsecret:203.0.113.4', opts)).resolves.toEqual({ ok: true });
+        expect(mocks.query.mock.calls[0][0]).toMatch(/^\s*SELECT/);
+        expect(mocks.query.mock.calls[0][0]).not.toMatch(/INSERT|UPDATE|DELETE/i);
+    });
+
+    it('is ok while tokens remain and exhausted once the count reaches capacity', async () => {
+        mocks.query.mockResolvedValueOnce({ rows: [{ request_count: 4, window_started_at: new Date() }] });
+        expect((await peekRateLimit('k', opts)).ok).toBe(true);
+        mocks.query.mockResolvedValueOnce({ rows: [{ request_count: 5, window_started_at: new Date(Date.now() - 10_000) }] });
+        const result = await peekRateLimit('k', opts);
+        expect(result.ok).toBe(false);
+        expect(result.retryAfter).toBeGreaterThan(0);
+        expect(result.retryAfter).toBeLessThanOrEqual(150);
+    });
+
+    it('treats an elapsed window as fresh, matching the consuming path', async () => {
+        mocks.query.mockResolvedValueOnce({ rows: [{ request_count: 6, window_started_at: new Date(Date.now() - 151_000) }] });
+        expect((await peekRateLimit('k', opts)).ok).toBe(true);
+    });
+
+    it('also checks the shared IPv6 /64 bucket with the larger capacity', async () => {
+        mocks.query
+            .mockResolvedValueOnce({ rows: [] })
+            .mockResolvedValueOnce({ rows: [{ request_count: 20, window_started_at: new Date() }] });
+        const result = await peekRateLimit('blogsecret:2001:db8::7', opts);
+        expect(mocks.query.mock.calls[1][1][0]).toBe('blogsecret:v6p:2001:db8:0:0');
+        expect(result.ok).toBe(false);
+    });
+
+    it('propagates database errors to the caller', async () => {
+        mocks.query.mockRejectedValueOnce(new Error('boom'));
+        await expect(peekRateLimit('k', opts)).rejects.toThrow('boom');
     });
 });
 
