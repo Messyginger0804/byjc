@@ -82,7 +82,7 @@
     "gray-matter": "^4.0.3",
     "husky": "^9.1.7",
     "jsdom": "^26.1.0",
-    "lint-staged": "^16.4.0",
+    "lint-staged": "^17.7.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vitest-axe": "^0.1.0"
