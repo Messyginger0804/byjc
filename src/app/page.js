@@ -33,7 +33,7 @@ export async function generateMetadata() {
 
 export default function HomePage() {
     return (
-        <>
+        <div className="home-page">
             <JsonLd data={createWebSiteJsonLd()} />
             <Hero />
             <LatestWriting />
@@ -44,6 +44,6 @@ export default function HomePage() {
             <OffTheClock />
             <Hire />
             <SayHi />
-        </>
+        </div>
     );
 }

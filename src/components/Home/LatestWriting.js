@@ -5,7 +5,7 @@ import ImageWithRetry from "@/components/UI/ImageWithRetry";
 import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
 import { getBlogImage, getPrimaryBlogTag } from "@/lib/blogPresentation";
 import { loadLatestPosts } from "@/lib/latestPosts";
-import { textLink } from "./styles";
+import { sectionShell, textLink } from "./styles";
 
 const stretched = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none";
 const cardRing = "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright";
@@ -13,7 +13,7 @@ const cardRing = "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent
 function PostDate({ post, className = "" }) {
     const d = post.published_at || post.publishedAt;
     return (
-        <time dateTime={new Date(d).toISOString()} className={`font-mono-jb text-xs uppercase tracking-[0.15em] text-muted ${className}`}>
+        <time dateTime={new Date(d).toISOString()} className={`card-meta font-mono-jb text-xs uppercase tracking-[0.15em] text-muted ${className}`}>
             {format(new Date(d), "MMM dd, yyyy")}
         </time>
     );
@@ -21,7 +21,7 @@ function PostDate({ post, className = "" }) {
 
 function FeaturedPost({ post }) {
     return (
-        <div className={`group glass-card ${cardRing} relative flex h-full flex-col overflow-hidden p-3`}>
+        <div className={`metadata-card editorial-card group glass-card ${cardRing} relative flex h-full flex-col overflow-hidden p-3`}>
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl">
                 <ImageWithRetry
                     src={getBlogImage(post)}
@@ -49,7 +49,7 @@ function FeaturedPost({ post }) {
 
 function CompactPost({ post }) {
     return (
-        <div className={`group glass-card ${cardRing} relative flex h-full items-center gap-4 overflow-hidden p-3`}>
+        <div className={`metadata-card editorial-card group glass-card ${cardRing} relative flex h-full items-center gap-4 overflow-hidden p-3`}>
             <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-2xl sm:w-28">
                 <ImageWithRetry
                     src={getBlogImage(post)}
@@ -131,10 +131,10 @@ function LatestSkeleton() {
 
 export default function LatestWriting() {
     return (
-        <section className="container-page pb-20 md:pb-28" aria-labelledby="latest-heading">
-            <Reveal className="flex flex-wrap items-end justify-between gap-4">
+        <section className={sectionShell} aria-labelledby="latest-heading">
+            <Reveal className="section-intro flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p className="eyebrow text-gradient mb-3">Latest writing</p>
+                    <p className="eyebrow mb-3 text-gradient">Latest writing</p>
                     <h2 id="latest-heading" className="display-lg font-display text-balance">
                         Fresh from the <span className="text-gradient">blog</span>
                     </h2>

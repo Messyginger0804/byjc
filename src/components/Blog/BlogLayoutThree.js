@@ -11,7 +11,7 @@ const BlogLayoutThree = ({ blog }) => {
     const publishedAt = blog.publishedAt || blog.published_at;
 
     return (
-        <div className="group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative h-full p-3 flex flex-col overflow-hidden">
+        <div className="metadata-card editorial-card group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative h-full p-3 flex flex-col overflow-hidden">
             <div className="relative w-full aspect-[16/10] overflow-hidden rounded-2xl">
                 <ImageWithRetry
                     src={imgSrc}
@@ -22,7 +22,7 @@ const BlogLayoutThree = ({ blog }) => {
                 />
             </div>
             <div className="flex flex-col flex-1 px-3 pt-5 pb-3">
-                <span className="self-start rounded-full border border-accent/30 dark:border-accent-bright/30 px-3 py-1 font-mono-jb text-[0.7rem] uppercase tracking-[0.15em] text-accent dark:text-accent-bright">
+                <span className="card-meta self-start rounded-full border border-accent/30 dark:border-accent-bright/30 px-3 py-1 font-mono-jb text-[0.7rem] uppercase tracking-[0.15em] text-accent dark:text-accent-bright">
                     {primaryTag}
                 </span>
                 <h2 className="mt-3 font-display font-semibold text-xl tracking-tight text-balance leading-snug">
@@ -30,7 +30,7 @@ const BlogLayoutThree = ({ blog }) => {
                         {blog.title}
                     </Link>
                 </h2>
-                <time className="mt-auto pt-4 font-mono-jb text-xs uppercase tracking-[0.15em] text-muted">
+                <time className="card-meta mt-auto pt-4 font-mono-jb text-xs uppercase tracking-[0.15em] text-muted">
                     {format(new Date(publishedAt), "MMM dd, yyyy")}
                 </time>
             </div>

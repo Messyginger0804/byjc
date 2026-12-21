@@ -102,7 +102,7 @@ export default function MobileNav({ baseUrl = '' }) {
                             type="button"
                             onClick={close}
                             aria-label="Close menu"
-                            className="flex h-11 w-11 items-center justify-center rounded-full glass text-2xl leading-none"
+                            className="flex h-11 w-11 items-center justify-center rounded-full glass text-2xl leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright"
                         >
                             <span aria-hidden="true">&times;</span>
                         </button>
@@ -124,7 +124,7 @@ export default function MobileNav({ baseUrl = '' }) {
                                                 href={`${baseUrl}${path}`}
                                                 onClick={close}
                                                 aria-current={active ? 'page' : undefined}
-                                                className={`block font-display text-[clamp(3.25rem,17vw,5.5rem)] font-bold leading-[1.05] tracking-[-0.035em] ${
+                                                className={`block rounded-lg font-display text-[clamp(3.25rem,17vw,5.5rem)] font-bold leading-[1.05] tracking-[-0.035em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent dark:focus-visible:ring-accent-bright dark:focus-visible:ring-inset active:scale-[0.98] ${
                                                     active ? 'text-gradient' : 'text-dark dark:text-white'
                                                 }`}
                                             >
@@ -146,7 +146,7 @@ export default function MobileNav({ baseUrl = '' }) {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         onClick={close}
-                                        className="block font-display text-[clamp(2rem,10vw,3.25rem)] font-bold leading-[1.15] tracking-[-0.03em] text-accent dark:text-accent-bright"
+                                        className="block rounded-lg font-display text-[clamp(2rem,10vw,3.25rem)] font-bold leading-[1.15] tracking-[-0.03em] text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent dark:text-accent-bright dark:focus-visible:ring-accent-bright dark:focus-visible:ring-inset"
                                     >
                                         {externalNavItem.label} <span aria-hidden="true">&#8599;</span>
                                         <span className="sr-only"> (DFW Software Consulting, opens in a new tab)</span>
@@ -182,7 +182,7 @@ export default function MobileNav({ baseUrl = '' }) {
             <button
                 ref={toggleRef}
                 type="button"
-                className="relative flex h-11 w-11 items-center justify-center rounded-full glass md:hidden"
+                className="relative flex h-11 w-11 items-center justify-center rounded-full glass focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright md:hidden"
                 onClick={() => setOpen((isOpen) => !isOpen)}
                 aria-label="Hamburger Menu"
                 aria-expanded={open}

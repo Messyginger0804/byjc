@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
 import famImage from "../../../public/about-images/ma-and-fam.jpg";
 import serviceImage from "../../../public/about-images/serviceCollege.png";
-import { textLink } from "./styles";
+import { SectionIntro, sectionShell, textLink } from "./styles";
 
 // Facts drawn from src/data/about.js and src/data/resumeData.js.
 const BEATS = [
@@ -35,14 +35,9 @@ const BEATS = [
 
 export default function Story() {
     return (
-        <section className="container-page pb-20 md:pb-28" aria-labelledby="story-heading">
-            <Reveal className="max-w-3xl">
-                <p className="eyebrow text-gradient mb-3">My story</p>
-                <h2 id="story-heading" className="display-lg font-display text-balance">
-                    From the service floor to the <span className="text-gradient">server stack</span>
-                </h2>
-            </Reveal>
-            <div className="mt-10 grid gap-8 md:mt-12 lg:grid-cols-[4fr_8fr] lg:gap-12">
+        <section className={sectionShell} aria-labelledby="story-heading">
+            <SectionIntro eyebrow="My story" id="story-heading" title={<>From the service floor to the <span className="text-gradient">server stack</span></>} />
+            <div className="section-content mt-12 grid gap-8 lg:grid-cols-[4fr_8fr] lg:gap-12">
                 <Reveal className="grid grid-cols-2 gap-4 lg:sticky lg:top-28 lg:self-start lg:grid-cols-1">
                     <figure className="glass-card overflow-hidden p-3">
                         <Image
@@ -69,7 +64,7 @@ export default function Story() {
                     <Stagger as="ol" className="relative space-y-4 md:space-y-5" stagger={0.09}>
                         {BEATS.map((b, i) => (
                             <StaggerItem as="li" key={b.title}>
-                                <div className="glass-card flex gap-5 p-5 md:p-6">
+                                <div className="story-card glass-card flex gap-5 p-5 md:p-6">
                                     <span className="font-mono-jb text-sm font-medium tracking-[0.2em] text-accent dark:text-accent-bright" aria-hidden="true">
                                         {String(i + 1).padStart(2, "0")}
                                     </span>

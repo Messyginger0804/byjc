@@ -1,5 +1,6 @@
-import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
+import { Stagger, StaggerItem } from "@/components/Motion";
 import { aiTech, backTech, devOpsTech, frontTech, testTech, toolsTech } from "@/data/tech";
+import { SectionIntro, sectionShell } from "./styles";
 
 // Compact picks per group from src/data/tech.js, by name, so icons and labels stay in sync with that file.
 const GROUPS = [
@@ -15,19 +16,14 @@ const SHORT = { "Cloudflare (DNS, SSL, Email Routing)": "Cloudflare", "Node.js (
 
 export default function Stack() {
     return (
-        <section className="container-page pb-20 md:pb-28" aria-labelledby="stack-heading">
-            <Reveal className="max-w-3xl">
-                <p className="eyebrow text-gradient mb-3">Toolbox</p>
-                <h2 id="stack-heading" className="display-lg font-display text-balance">
-                    What I <span className="text-gradient">work with</span>
-                </h2>
-            </Reveal>
+        <section className={sectionShell} aria-labelledby="stack-heading">
+            <SectionIntro eyebrow="Toolbox" id="stack-heading" title={<>What I <span className="text-gradient">work with</span></>} />
             <Stagger className="mt-10 grid gap-4 sm:grid-cols-2 md:mt-12 md:gap-6 lg:grid-cols-3">
                 {GROUPS.map((g) => {
                     const tools = g.pick.map((n) => g.items.find((t) => t.name === n)).filter(Boolean);
                     return (
                         <StaggerItem key={g.label}>
-                            <div className="glass-card h-full p-5 md:p-6">
+                            <div className="stack-card glass-card h-full p-5 md:p-6">
                                 <h3 className="eyebrow mb-4">{g.label}</h3>
                                 <ul className="flex flex-wrap gap-2">
                                     {tools.map((t) => (

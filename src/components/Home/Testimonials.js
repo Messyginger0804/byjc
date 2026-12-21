@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
+import { Stagger, StaggerItem } from "@/components/Motion";
 import recommendations from "@/data/recommendations";
-import { focusRing } from "./styles";
+import { SectionIntro, sectionShell, focusRing } from "./styles";
 
 // Short excerpts, quoted verbatim from each LinkedIn recommendation in src/data/recommendations.js.
 const EXCERPTS = {
@@ -13,17 +13,12 @@ const EXCERPTS = {
 export default function Testimonials() {
     const items = recommendations.filter((r) => EXCERPTS[r.name]);
     return (
-        <section className="container-page pb-20 md:pb-28" aria-labelledby="testimonials-heading">
-            <Reveal className="max-w-3xl">
-                <p className="eyebrow text-gradient mb-3">From my teammates</p>
-                <h2 id="testimonials-heading" className="display-lg font-display text-balance">
-                    What the people <span className="text-gradient">beside me</span> say
-                </h2>
-            </Reveal>
+        <section className={sectionShell} aria-labelledby="testimonials-heading">
+            <SectionIntro eyebrow="From my teammates" id="testimonials-heading" title={<>What the people <span className="text-gradient">beside me</span> say</>} />
             <Stagger as="ul" className="mt-10 grid gap-4 md:mt-12 md:gap-6 lg:grid-cols-3">
                 {items.map((r) => (
                     <StaggerItem as="li" key={r.name} className="h-full">
-                        <figure className="glass-card relative flex h-full flex-col p-6 md:p-8">
+                        <figure className="quote-card glass-card relative flex h-full flex-col p-6 md:p-8">
                             <span className="block h-10 font-display text-6xl leading-[0.95] text-gradient select-none" aria-hidden="true">&ldquo;</span>
                             <blockquote className="mt-2 flex-1 font-display text-xl font-medium leading-snug tracking-tight text-balance md:text-2xl">
                                 {EXCERPTS[r.name]}

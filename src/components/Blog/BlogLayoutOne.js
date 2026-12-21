@@ -11,7 +11,7 @@ function BlogLayoutOne({ blog }) {
     const { imgSrc, primaryTag, blogUrl, publishedAt } = getBlogCardData(blog);
 
     return (
-        <div className="group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative overflow-hidden h-full min-h-[22rem] bg-ink">
+        <div className="metadata-card editorial-card group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative overflow-hidden h-full min-h-[22rem] bg-ink">
             <ImageWithRetry
                 src={imgSrc}
                 alt={blog.title}
@@ -35,7 +35,7 @@ function BlogLayoutOne({ blog }) {
                         {blog.title}
                     </Link>
                 </h2>
-                <time className="block mt-3 font-mono-jb text-xs uppercase tracking-[0.15em] text-white/75">
+                <time className="card-meta block mt-3 font-mono-jb text-xs uppercase tracking-[0.15em] text-white/75">
                     {format(new Date(publishedAt), "MMM dd, yyyy")}
                 </time>
             </div>

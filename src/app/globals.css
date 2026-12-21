@@ -355,6 +355,42 @@ html {
   .glass-card:hover { transform: none; }
 }
 
+/* ---------- Editorial redesign ---------- */
+.home-hero {
+  min-height: min(48rem, calc(100svh - 5rem));
+  border-bottom: 1px solid rgb(0 0 0 / 0.08);
+  background:
+    linear-gradient(90deg, rgb(247 246 242 / 0.98) 0%, rgb(247 246 242 / 0.82) 48%, rgb(247 246 242 / 0.25) 100%),
+    radial-gradient(circle at 78% 38%, rgb(107 155 255 / 0.16), transparent 38%);
+}
+.dark .home-hero {
+  border-color: rgb(255 255 255 / 0.1);
+  background:
+    linear-gradient(90deg, rgb(10 11 16 / 0.98) 0%, rgb(10 11 16 / 0.84) 48%, rgb(10 11 16 / 0.25) 100%),
+    radial-gradient(circle at 78% 38%, rgb(107 155 255 / 0.18), transparent 38%);
+}
+.home-page .home-section + .home-section { border-top: 1px solid rgb(0 0 0 / 0.06); }
+.dark .home-page .home-section + .home-section { border-color: rgb(255 255 255 / 0.08); }
+.home-page .home-section:not(:first-child) { padding-top: 4rem; }
+.home-page .home-section:last-child { padding-bottom: 0; }
+.section-content { position: relative; }
+.home-page .home-section .glass-card { border-radius: 1.25rem; }
+.editorial-card { border-top: 3px solid rgb(53 104 189 / 0.6); }
+.story-card { border-left: 3px solid rgb(139 92 246 / 0.45); }
+.stack-card { border-top: 3px solid rgb(255 219 77 / 0.7); }
+.quote-card { border-left: 3px solid rgb(255 122 89 / 0.65); }
+.personal-card { border-bottom: 3px solid rgb(255 219 77 / 0.55); }
+.home-page .home-section .service-card { border-radius: 1.5rem; border-top: 3px solid rgb(53 104 189 / 0.55); }
+.portfolio-card { border-top: 3px solid rgb(107 155 255 / 0.65); }
+.metadata-card { border-top-color: rgb(53 104 189 / 0.75); }
+@media (max-width: 767px) {
+  .home-hero { min-height: auto; background: linear-gradient(180deg, rgb(247 246 242 / 0.95), rgb(247 246 242 / 0.65)); }
+  .dark .home-hero { background: linear-gradient(180deg, rgb(10 11 16 / 0.95), rgb(10 11 16 / 0.65)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero { scroll-behavior: auto; }
+}
+
 /* Custom Utilities */
 /* ---------- Signal utilities ---------- */
 
