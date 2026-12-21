@@ -16,7 +16,7 @@ export default function Hero() {
             </div>
             <div className="container-page relative z-10 pb-16 pt-8 md:py-24">
                 <div className="max-w-3xl">
-                <div className="reveal-up mb-6 flex flex-wrap items-center gap-x-4 gap-y-3" style={{ "--i": 0 }}>
+                <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
                     <span className="inline-flex items-center gap-2 rounded-full border border-emerald-700/25 bg-emerald-600/10 px-3.5 py-1.5 text-sm font-medium text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200">
                         <span className="svc-status" aria-hidden="true" />
                         Now: Senior full-stack AI engineer at Craft Digital &middot; running DFWSC
@@ -55,14 +55,14 @@ export default function Hero() {
                         <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                 </p>
-                <ul className="reveal-up mt-10 flex max-w-xl flex-wrap gap-2.5 border-t border-dark/10 pt-5 xl:max-w-2xl dark:border-white/10" style={{ "--i": 4 }} aria-label="A bit about me">
+                <ul className="hero-chips mt-10 flex max-w-xl flex-wrap gap-2.5 border-t border-dark/10 pt-5 xl:max-w-2xl dark:border-white/10" aria-label="A bit about me">
                     {CHIPS.map((c) => (
                         <li key={c} className="glass rounded-full px-4 py-2 text-sm font-medium">{c}</li>
                     ))}
                 </ul>
                 </div>
             </div>
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden md:flex flex-col items-center gap-2 eyebrow reveal-up" style={{ "--i": 4 }} aria-hidden="true">
+            <div className="hero-scroll absolute bottom-6 left-1/2 -translate-x-1/2 hidden md:flex flex-col items-center gap-2 eyebrow" aria-hidden="true">
                 Scroll
                 <span className="block h-10 w-px bg-gradient-to-b from-accent dark:from-accent-bright to-transparent animate-pulse" />
             </div>

@@ -25,7 +25,7 @@ export default function NavLinks({ baseUrl = '' }) {
               className={`relative isolate block rounded-full px-4 py-2 text-sm font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright active:scale-95 ${
                 active
                   ? 'text-white'
-                  : 'text-dark/70 hover:text-dark dark:text-white/70 dark:hover:text-white'
+                  : 'text-dark/70 hover:bg-dark/5 hover:text-dark dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white'
               }`}
             >
               {active && (
@@ -46,7 +46,7 @@ export default function NavLinks({ baseUrl = '' }) {
           href={externalNavItem.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="block rounded-full px-4 py-2 text-sm font-medium text-dark/70 transition-colors duration-300 hover:text-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-white/70 dark:hover:text-white dark:focus-visible:ring-accent-bright"
+          className="block rounded-full px-4 py-2 text-sm font-medium text-dark/70 transition-colors duration-300 hover:bg-dark/5 hover:text-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:ring-accent-bright"
         >
           {externalNavItem.label} <span aria-hidden="true">&#8599;</span>
           <span className="sr-only"> (DFW Software Consulting, opens in a new tab)</span>
