@@ -11,8 +11,8 @@ function FeaturedPosts({ blogs }) {
     const slotMap = assignFeaturedSlots(blogs);
 
     return (
-        <section className="featured-section container-page mt-20 md:mt-28">
-            <div className="flex items-end justify-between gap-4">
+        <section className="container-page mt-20 md:mt-28">
+            <div className="flex items-start justify-between gap-4">
                 <SectionIntro eyebrow="Handpicked" title="Featured Posts" />
                 <Link
                     className="font-mono-jb text-xs uppercase tracking-[0.2em] text-accent dark:text-accent-bright hover:underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright focus-visible:ring-offset-2"

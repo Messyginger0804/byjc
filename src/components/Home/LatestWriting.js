@@ -2,10 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import ImageWithRetry from "@/components/UI/ImageWithRetry";
-import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
+import { Stagger, StaggerItem } from "@/components/Motion";
 import { getBlogImage, getPrimaryBlogTag } from "@/lib/blogPresentation";
 import { loadLatestPosts } from "@/lib/latestPosts";
-import { sectionShell, textLink } from "./styles";
+import { SectionIntro, sectionShell, textLink } from "./styles";
 
 const stretched = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none";
 const cardRing = "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright";
@@ -132,15 +132,10 @@ function LatestSkeleton() {
 export default function LatestWriting() {
     return (
         <section className={sectionShell} aria-labelledby="latest-heading">
-            <Reveal className="section-intro flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <p className="eyebrow mb-3 text-gradient">Latest writing</p>
-                    <h2 id="latest-heading" className="display-lg font-display text-balance">
-                        Fresh from the <span className="text-gradient">blog</span>
-                    </h2>
-                </div>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <SectionIntro eyebrow="Latest writing" id="latest-heading" title={<>Fresh from the <span className="text-gradient">blog</span></>} />
                 <Link href="/blogs" className={textLink}>All posts &rarr;</Link>
-            </Reveal>
+            </div>
             <div className="mt-10 md:mt-12">
                 <Suspense fallback={<LatestSkeleton />}>
                     <LatestPosts />

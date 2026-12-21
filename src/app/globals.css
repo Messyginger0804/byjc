@@ -382,17 +382,15 @@ html {
 .personal-card { border-bottom: 3px solid color-mix(in srgb, var(--color-amber) 55%, transparent); }
 .home-page .home-section .service-card { border-radius: 1.5rem; border-top: 3px solid color-mix(in srgb, var(--color-accent) 55%, transparent); background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 5%, transparent), transparent 50%); }
 .portfolio-card { border-top: 3px solid color-mix(in srgb, var(--color-accent-bright) 65%, transparent); background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-accent-bright) 5%, transparent), transparent 45%); }
-.metadata-card { border-top-color: color-mix(in srgb, var(--color-accent) 75%, transparent); }
-@media (prefers-reduced-motion: no-preference) {
-  .hero-chips { opacity: 0.72; }
-  .hero-scroll { opacity: 0.45; }
-}
+.metadata-card { border-top-color: color-mix(in srgb, var(--color-accent) 75%, transparent); background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 52%); }
+.metadata-card .card-meta { font-weight: 600; }
+.section-intro { position: relative; }
+.section-intro::after { content: ""; display: block; width: 3rem; height: 2px; margin-top: 1.25rem; background: var(--color-accent); opacity: 0.7; }
+.hero-chips { opacity: 0.72; }
+.hero-scroll { opacity: 0.45; }
 @media (max-width: 767px) {
   .home-hero { min-height: auto; background: linear-gradient(180deg, rgb(247 246 242 / 0.95), rgb(247 246 242 / 0.65)); }
   .dark .home-hero { background: linear-gradient(180deg, rgb(10 11 16 / 0.95), rgb(10 11 16 / 0.65)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .home-hero { scroll-behavior: auto; }
 }
 
 /* Custom Utilities */
