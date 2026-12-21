@@ -126,16 +126,17 @@ html[data-menu-open="true"] .contact-fab { opacity: 0 !important; visibility: hi
   background-image: linear-gradient(120deg, #3f7dff 0%, #9b5cff 25%, #ff5fa2 50%, #9b5cff 75%, #3f7dff 100%);
   filter: saturate(1.15);
 }
-.footer-dark :focus-visible { outline-color: var(--color-accent-bright); }
+@layer base {
+  .footer-dark :focus-visible { outline-color: var(--color-accent-bright); }
 
-/* Focus ring default for every interactive element */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-.dark :focus-visible {
-  outline-color: var(--color-accent-bright);
+  /* Focus ring default for every interactive element */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  .dark :focus-visible {
+    outline-color: var(--color-accent-bright);
+  }
 }
 
 /* Scrollbar */
@@ -375,14 +376,55 @@ html {
 .home-page .home-section:last-child { padding-bottom: 0; }
 .section-content { position: relative; }
 .home-page .home-section .glass-card { border-radius: 1.25rem; }
-.editorial-card { border-top: 3px solid color-mix(in srgb, var(--color-accent) 60%, transparent); background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 5%, transparent), transparent 45%); }
-.story-card { border-left: 3px solid color-mix(in srgb, var(--color-violet) 55%, transparent); background-image: linear-gradient(90deg, color-mix(in srgb, var(--color-violet) 6%, transparent), transparent 35%); }
-.stack-card { border-top: 3px solid color-mix(in srgb, var(--color-amber) 70%, transparent); background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-amber) 6%, transparent), transparent 45%); }
-.quote-card { border-left: 3px solid color-mix(in srgb, var(--color-coral) 65%, transparent); background-image: linear-gradient(90deg, color-mix(in srgb, var(--color-coral) 6%, transparent), transparent 35%); }
-.personal-card { border-bottom: 3px solid color-mix(in srgb, var(--color-amber) 55%, transparent); }
-.home-page .home-section .service-card { border-radius: 1.5rem; border-top: 3px solid color-mix(in srgb, var(--color-accent) 55%, transparent); background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 5%, transparent), transparent 50%); }
-.portfolio-card { border-top: 3px solid color-mix(in srgb, var(--color-accent-bright) 65%, transparent); background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-accent-bright) 5%, transparent), transparent 45%); }
-.metadata-card { border-top-color: color-mix(in srgb, var(--color-accent) 75%, transparent); background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 52%); }
+.editorial-card {
+  background-image: linear-gradient(color-mix(in srgb, var(--color-accent) 60%, transparent), color-mix(in srgb, var(--color-accent) 60%, transparent)), linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 5%, transparent), transparent 45%);
+  background-position: top, 0 0;
+  background-size: 100% 3px, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+}
+.story-card {
+  background-image: linear-gradient(color-mix(in srgb, var(--color-violet) 55%, transparent), color-mix(in srgb, var(--color-violet) 55%, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--color-violet) 6%, transparent), transparent 35%);
+  background-position: left, 0 0;
+  background-size: 3px 100%, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+}
+.stack-card {
+  background-image: linear-gradient(color-mix(in srgb, var(--color-amber) 70%, transparent), color-mix(in srgb, var(--color-amber) 70%, transparent)), linear-gradient(145deg, color-mix(in srgb, var(--color-amber) 6%, transparent), transparent 45%);
+  background-position: top, 0 0;
+  background-size: 100% 3px, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+}
+.quote-card {
+  background-image: linear-gradient(color-mix(in srgb, var(--color-coral) 65%, transparent), color-mix(in srgb, var(--color-coral) 65%, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--color-coral) 6%, transparent), transparent 35%);
+  background-position: left, 0 0;
+  background-size: 3px 100%, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+}
+.personal-card {
+  background-image: linear-gradient(color-mix(in srgb, var(--color-amber) 55%, transparent), color-mix(in srgb, var(--color-amber) 55%, transparent));
+  background-position: bottom;
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
+}
+.home-page .home-section .service-card {
+  border-radius: 1.5rem;
+  background-image: linear-gradient(color-mix(in srgb, var(--color-accent) 55%, transparent), color-mix(in srgb, var(--color-accent) 55%, transparent)), linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 5%, transparent), transparent 50%);
+  background-position: top, 0 0;
+  background-size: 100% 3px, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+}
+.portfolio-card {
+  background-image: linear-gradient(color-mix(in srgb, var(--color-accent-bright) 65%, transparent), color-mix(in srgb, var(--color-accent-bright) 65%, transparent)), linear-gradient(145deg, color-mix(in srgb, var(--color-accent-bright) 5%, transparent), transparent 45%);
+  background-position: top, 0 0;
+  background-size: 100% 3px, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+}
+.metadata-card {
+  background-image: linear-gradient(color-mix(in srgb, var(--color-accent) 75%, transparent), color-mix(in srgb, var(--color-accent) 75%, transparent)), linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 52%);
+  background-position: top, 0 0;
+  background-size: 100% 3px, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+}
 .metadata-card .card-meta { font-weight: 600; }
 .section-intro { position: relative; }
 .section-intro::after { content: ""; display: block; width: 3rem; height: 2px; margin-top: 1.25rem; background: var(--color-accent); opacity: 0.7; }

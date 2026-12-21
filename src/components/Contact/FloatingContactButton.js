@@ -88,7 +88,7 @@ export default function FloatingContactButton() {
           <button
             type='button'
             onClick={openDialog}
-            className='group/cta relative flex items-center overflow-hidden rounded-full glass p-1.5 shadow-modern transition-shadow duration-300 hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright'
+            className='group/cta relative flex items-center overflow-hidden rounded-full glass p-1.5 shadow-modern transition-shadow duration-300 hover:shadow-glow'
             aria-haspopup='dialog'
             aria-expanded={isOpen}
             aria-controls={isOpen ? 'contact-dialog' : undefined}
