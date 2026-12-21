@@ -86,5 +86,8 @@
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vitest-axe": "^0.1.0"
+  },
+  "overrides": {
+    "postcss-selector-parser": "6.1.6"
   }
 }
