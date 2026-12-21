@@ -11,7 +11,7 @@ function BlogLayoutOne({ blog }) {
     const { imgSrc, primaryTag, blogUrl, publishedAt } = getBlogCardData(blog);
 
     return (
-        <div className="metadata-card editorial-card group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative overflow-hidden h-full min-h-[22rem] bg-ink">
+        <div className="group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative overflow-hidden h-full min-h-[22rem] bg-ink">
             <ImageWithRetry
                 src={imgSrc}
                 alt={blog.title}

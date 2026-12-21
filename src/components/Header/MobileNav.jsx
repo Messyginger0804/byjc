@@ -124,7 +124,7 @@ export default function MobileNav({ baseUrl = '' }) {
                                                 href={`${baseUrl}${path}`}
                                                 onClick={close}
                                                 aria-current={active ? 'page' : undefined}
-                                                className={`block rounded-lg font-display text-[clamp(3.25rem,17vw,5.5rem)] font-bold leading-[1.05] tracking-[-0.035em] active:scale-[0.98] ${
+                                                className={`block rounded-lg font-display text-[clamp(3.25rem,17vw,5.5rem)] font-bold leading-[1.05] tracking-[-0.035em] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent dark:focus-visible:ring-accent-bright dark:focus-visible:ring-inset ${
                                                     active ? 'text-gradient' : 'text-dark hover:bg-dark/5 dark:text-white dark:hover:bg-white/10'
                                                 }`}
                                             >
