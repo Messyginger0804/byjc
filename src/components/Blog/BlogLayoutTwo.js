@@ -9,7 +9,7 @@ function BlogLayoutTwo({ blog }) {
     const { imgSrc, primaryTag, blogUrl, publishedAt } = getBlogCardData(blog);
 
     return (
-        <div className="metadata-card editorial-card group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative h-full p-3 flex flex-col sm:flex-row gap-5 items-stretch overflow-hidden">
+        <div className="metadata-card group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative h-full p-3 flex flex-col sm:flex-row gap-5 items-stretch overflow-hidden">
             <div className="relative w-full sm:w-2/5 aspect-[4/3] sm:aspect-auto sm:min-h-40 shrink-0 overflow-hidden rounded-2xl">
                 <ImageWithRetry
                     src={imgSrc}

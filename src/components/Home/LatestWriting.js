@@ -21,7 +21,7 @@ function PostDate({ post, className = "" }) {
 
 function FeaturedPost({ post }) {
     return (
-        <div className={`metadata-card editorial-card group glass-card ${cardRing} relative flex h-full flex-col overflow-hidden p-3`}>
+        <div className={`metadata-card group glass-card ${cardRing} relative flex h-full flex-col overflow-hidden p-3`}>
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl">
                 <ImageWithRetry
                     src={getBlogImage(post)}
@@ -49,7 +49,7 @@ function FeaturedPost({ post }) {
 
 function CompactPost({ post }) {
     return (
-        <div className={`metadata-card editorial-card group glass-card ${cardRing} relative flex h-full items-center gap-4 overflow-hidden p-3`}>
+        <div className={`metadata-card group glass-card ${cardRing} relative flex h-full items-center gap-4 overflow-hidden p-3`}>
             <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-2xl sm:w-28">
                 <ImageWithRetry
                     src={getBlogImage(post)}

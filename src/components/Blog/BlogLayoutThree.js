@@ -11,7 +11,7 @@ const BlogLayoutThree = ({ blog }) => {
     const publishedAt = blog.publishedAt || blog.published_at;
 
     return (
-        <div className="metadata-card editorial-card group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative h-full p-3 flex flex-col overflow-hidden">
+        <div className="metadata-card group glass-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright relative h-full p-3 flex flex-col overflow-hidden">
             <div className="relative w-full aspect-[16/10] overflow-hidden rounded-2xl">
                 <ImageWithRetry
                     src={imgSrc}

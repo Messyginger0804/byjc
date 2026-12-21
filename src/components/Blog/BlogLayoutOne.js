@@ -35,7 +35,7 @@ function BlogLayoutOne({ blog }) {
                         {blog.title}
                     </Link>
                 </h2>
-                <time className="card-meta block mt-3 font-mono-jb text-xs uppercase tracking-[0.15em] text-white/75">
+                <time className="block mt-3 font-mono-jb text-xs uppercase tracking-[0.15em] text-white/75">
                     {format(new Date(publishedAt), "MMM dd, yyyy")}
                 </time>
             </div>
