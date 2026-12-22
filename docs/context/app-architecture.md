@@ -10,6 +10,9 @@ Blogs by JC is a Next.js blog site (`next` ^16.4.2, React ^19, App Router, JavaS
 - `db/schema.js`: Drizzle schema (tables `blogs`, `comments`, `rate_limit_buckets`, `jokes`). See `db-migrations.md`.
 - Layout components read the path through `normalizePathname` (`src/lib/routePath.js`), not raw `usePathname()`: Vercel can regenerate a page with `revalidate` for the path `/index`, so the server HTML would see `/index` while the browser is on `/` and hydration fails (#418).
 
+## About page timeline
+`/about` renders its chapters, timeline, stack and community cards from `src/data/about.js` through `src/components/About/Timeline.js`. Employer dates are not typed there: `periodFor(company)` reads `duration` from `src/data/resumeData.js` (default export and `earlierCareer`) by company name and throws on a miss, so renaming a company there means updating `about.js`. The Craft Digital title on `/about` ("Senior Full-Stack AI Engineer") intentionally differs from the portfolio title in `resumeData.js`.
+
 ## Authentication
 Two separate mechanisms:
 1. Admin session (browser). `POST /api/admin/login` checks the password against `ADMIN_PASSWORD` with bcrypt (`bcryptjs`), is rate limited, and sets an `admin_session` cookie holding a 7-day HS256 JWT signed with `ADMIN_JWT_SECRET` (`src/lib/adminAuth.js`, `jose`). `src/proxy.js` (the Next.js 16 proxy file) redirects every `/admin` path except `/admin/login` to the login page when the cookie is missing or invalid. A missing `ADMIN_JWT_SECRET` fails closed in the `/admin` page gate (redirect to login). Both that gate and `requireAdminSession` verify through `verifyAdminToken` in `src/lib/adminAuth.js`, which accepts only HS256 tokens whose `role` is exactly `admin` (an HS512 token, or one with no role or another role, is rejected). Subdomain redirects in `src/proxy.js` build their target with `siteUrl()` (fixed origin `https://byjc.dev`, leading slashes collapsed), so the host never changes.
