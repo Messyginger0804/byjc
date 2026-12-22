@@ -10,11 +10,14 @@ vi.mock('@/components/Motion', () => {
 // eslint-disable-next-line @next/next/no-img-element
 vi.mock('next/image', () => ({ default: ({ alt }) => <img alt={alt} /> }));
 
+import { stack, timeline } from '@/data/about';
 import Timeline from './Timeline';
 
 afterEach(cleanup);
 
 const headings = (level) => screen.getAllByRole('heading', { level }).map((h) => h.textContent);
+const items = (list) => within(list).getAllByRole('listitem').map((li) => li.textContent);
+const chapter = (container, id) => within(container.querySelector(`#${id}`));
 
 describe('About timeline', () => {
   it('renders the four chapters in order under their anchors', () => {
@@ -51,5 +54,33 @@ describe('About timeline', () => {
     expect(within(entry).getByText('Mar 2024 - Sep 2024')).toBeTruthy();
     const tech = within(entry).getByRole('list', { name: 'Tech at iServiceWeb' });
     expect(within(tech).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Node.js', 'Stripe']);
+  });
+
+  it('names each stack list exactly after its group', () => {
+    const { container } = render(<Timeline />);
+    const lists = chapter(container, 'the-stack').getAllByRole('list');
+    expect(lists.map((list) => list.getAttribute('aria-label'))).toEqual(['Front end', 'Back end', 'Infrastructure', 'AI tools', 'Testing']);
+  });
+
+  it('lists every stack item under its group', () => {
+    const { container } = render(<Timeline />);
+    const lists = chapter(container, 'the-stack').getAllByRole('list');
+    expect(lists.map(items)).toEqual(stack.map((group) => group.items));
+  });
+
+  it('renders the tech of every job', () => {
+    const { container } = render(<Timeline />);
+    const work = chapter(container, 'the-work');
+    for (const job of timeline.filter((entry) => entry.chapter === 'the-work')) {
+      expect(items(work.getByRole('list', { name: `Tech at ${job.org}` }))).toEqual(job.tech);
+    }
+  });
+
+  it('renders the chapter images', () => {
+    const { container } = render(<Timeline />);
+    const community = chapter(container, 'community');
+    expect(community.getByRole('img', { name: 'Dallas Software Developer Meetup' })).toBeTruthy();
+    expect(community.getByRole('img', { name: 'Commit Your Code Conference' })).toBeTruthy();
+    expect(chapter(container, 'before-code').getByRole('img', { name: 'Service industry work' })).toBeTruthy();
   });
 });

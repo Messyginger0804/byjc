@@ -59,7 +59,7 @@ function Stack() {
                 {stack.map((group) => (
                     <Reveal key={group.name} className="glass rounded-3xl p-6">
                         <h3 className="font-display text-xl font-semibold">{group.name}</h3>
-                        <Chips items={group.items} label={`${group.name} tools`} />
+                        <Chips items={group.items} label={group.name} />
                     </Reveal>
                 ))}
             </div>

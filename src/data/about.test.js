@@ -11,6 +11,8 @@ const strings = (value) => {
 
 const duration = (company) => [...resumeData, ...earlierCareer].find((job) => job.company === company).duration;
 
+const familyWords = /\b(father|kids|children|dad|son|sons|daughter|daughters)\b/i;
+
 describe('about data', () => {
   it('orders the timeline: service industry first, then each role', () => {
     expect(about.timeline.map((e) => e.org ?? e.label)).toEqual([
@@ -59,6 +61,11 @@ describe('about data', () => {
   it('keeps percentages and family details out', () => {
     const text = strings({ ...about }).join('\n');
     expect(text).not.toContain('%');
-    expect(text).not.toMatch(/\b(father|kids|children)\b/i);
+    expect(text).not.toMatch(familyWords);
+  });
+
+  it('matches family wording as whole words only', () => {
+    for (const sample of ['Dad of three', 'My SON', 'two sons', 'a daughter', 'Daughters']) expect(sample).toMatch(familyWords);
+    expect('a person, one reason, Sonnet, daddy issues').not.toMatch(familyWords);
   });
 });

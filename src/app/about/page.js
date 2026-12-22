@@ -91,7 +91,7 @@ export default function AboutPage() {
                             </p>
                         </blockquote>
 
-                        <Stagger as="ul" className="mt-10 flex flex-wrap gap-2.5" aria-label="Facts about JC">
+                        <Stagger as="ul" className="mt-10 flex flex-wrap gap-2.5" aria-label="On this page">
                             {chapters.map((chapter, index) => (
                                 <StaggerItem as="li" y={12} key={chapter.id}>
                                     <a
