@@ -10,7 +10,7 @@ import siteMetadata from "@/utils/metaData";
 
 
 const inputClass =
-    "peer w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] px-5 pb-2 pt-6 text-base outline-none transition-all duration-300 placeholder-transparent focus:border-accent dark:focus:border-accent-bright focus:bg-white/60 dark:focus:bg-white/[0.07] focus:shadow-[0_0_0_4px_rgb(53_104_189/0.15)] dark:focus:shadow-[0_0_0_4px_rgb(107_155_255/0.18)]";
+    "peer w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] px-5 pb-2 pt-6 text-base outline-none transition-all duration-300 placeholder-transparent focus:border-accent dark:focus:border-accent-bright focus:bg-white/60 dark:focus:bg-white/[0.07] focus:shadow-[0_0_0_4px_rgb(53_104_189/0.15)] dark:focus:shadow-[0_0_0_4px_rgb(107_155_255/0.18)] focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-paper dark:focus-visible:ring-offset-ink";
 const labelClass =
     "pointer-events-none absolute left-5 top-4 origin-left text-base font-medium text-muted transition-all duration-300 ease-out peer-focus:-translate-y-3 peer-focus:scale-75 peer-focus:text-accent dark:peer-focus:text-accent-bright peer-[:not(:placeholder-shown)]:-translate-y-3 peer-[:not(:placeholder-shown)]:scale-75";
 
