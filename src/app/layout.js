@@ -106,7 +106,7 @@ export default function RootLayout({ children }) {
         <MotionProvider>
           <Header/>
           <InsightBanner insights={bannerStuff} />
-          <main id="main" tabIndex={-1} className="outline-none">
+          <main id="main" tabIndex={-1} className="outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright focus-visible:ring-offset-4 focus-visible:ring-offset-paper dark:focus-visible:ring-offset-ink">
             {children}
           </main>
           <FloatingContactButton />

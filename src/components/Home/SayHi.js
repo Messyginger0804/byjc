@@ -1,7 +1,7 @@
 import Link from "next/link";
 import siteMetadata from "@/utils/metaData";
 import { Magnetic, Reveal } from "@/components/Motion";
-import { focusRing, ghostCta, primaryCta } from "./styles";
+import { focusRing, ghostCta, primaryCta, sectionShell } from "./styles";
 
 
 export default function SayHi() {
@@ -13,7 +13,7 @@ export default function SayHi() {
         { label: "RSS", href: "/feed.xml" },
     ];
     return (
-        <section className="container-page" aria-labelledby="hi-heading">
+        <section className={sectionShell} aria-labelledby="hi-heading">
             <Reveal>
                 <div className="gradient-border glass relative overflow-hidden rounded-[2rem] p-8 md:p-14">
                     <div className="svc-aurora" aria-hidden="true" />

@@ -1,5 +1,6 @@
 import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
 import ServicesBento from "./ServicesBento";
+import { sectionShell } from "./styles";
 
 // Each figure comes from the bullets in src/data/resumeData.js; `source` names the role it is from.
 const STATS = [
@@ -10,7 +11,7 @@ const STATS = [
 
 export default function Hire() {
     return (
-        <section className="container-page pb-20 md:pb-28" aria-labelledby="hire-heading">
+        <section className={sectionShell} aria-labelledby="hire-heading">
             <Reveal>
                 <p className="eyebrow text-gradient mb-3">The business side</p>
                 <h2 id="hire-heading" className="display-lg font-display max-w-4xl text-balance">

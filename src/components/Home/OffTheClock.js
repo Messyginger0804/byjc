@@ -4,7 +4,7 @@ import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
 import dsdImage from "../../../public/about-images/dsd2.png";
 import cycImage from "../../../public/about-images/cyc.png";
 import lolImage from "../../../public/assets/mes/lol.png";
-import { textLink } from "./styles";
+import { SectionIntro, sectionShell, textLink } from "./styles";
 
 const stretched = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none";
 const cardRing = "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright";
@@ -13,18 +13,13 @@ const cardRing = "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent
 const FUN = ["Star Trek fan \u{1F596}", "Coffee powered \u2615", "Self-hosting explorer", "Funny guy \u{1F61C}", "Lifelong learner"];
 
 function Card({ children }) {
-    return <div className={`group glass-card ${cardRing} relative flex h-full flex-col overflow-hidden p-3`}>{children}</div>;
+    return <div className={`personal-card group glass-card ${cardRing} relative flex h-full flex-col overflow-hidden p-3`}>{children}</div>;
 }
 
 export default function OffTheClock() {
     return (
-        <section className="container-page pb-20 md:pb-28" aria-labelledby="off-heading">
-            <Reveal className="max-w-3xl">
-                <p className="eyebrow text-gradient mb-3">Off the clock</p>
-                <h2 id="off-heading" className="display-lg font-display text-balance">
-                    Meetups, conferences and a little <span className="text-gradient">comic relief</span>
-                </h2>
-            </Reveal>
+        <section className={sectionShell} aria-labelledby="off-heading">
+            <SectionIntro eyebrow="Off the clock" id="off-heading" title={<>Meetups, conferences and a little <span className="text-gradient">comic relief</span></>} />
             <Stagger className="mt-10 grid gap-4 md:mt-12 md:gap-6 lg:grid-cols-3">
                 <StaggerItem>
                     <Card>

@@ -9,7 +9,7 @@ const BlogDetails = ({ blog }) => {
     const primaryTag = getPrimaryBlogTag(blog);
     const mono = "font-mono-jb text-xs uppercase tracking-[0.15em]";
     return (
-        <div className="glass mt-6 py-4 px-6 md:px-8 flex items-center justify-between gap-x-8 gap-y-3 flex-wrap rounded-2xl">
+        <div className="editorial-card glass mt-6 py-4 px-6 md:px-8 flex items-center justify-between gap-x-8 gap-y-3 flex-wrap rounded-2xl">
             <div className={`flex items-center gap-x-8 gap-y-2 flex-wrap ${mono}`}>
                 <time className="flex items-center gap-2" dateTime={publishedAt}>
                     <span className="text-muted">Published</span>

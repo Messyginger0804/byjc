@@ -79,7 +79,7 @@ export default function FloatingContactButton() {
   return (
     <>
       <m.div
-        className='contact-fab fixed bottom-5 right-5 z-[90] transition-opacity duration-200'
+        className='contact-fab fixed bottom-6 right-6 z-[90] transition-opacity duration-200 sm:bottom-8 sm:right-8'
         initial={{ opacity: 0, y: 24, scale: 0.9 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 30, delay: 0.8 }}
@@ -88,13 +88,13 @@ export default function FloatingContactButton() {
           <button
             type='button'
             onClick={openDialog}
-            className='group/cta relative flex items-center overflow-hidden rounded-full glass p-2 shadow-glow transition-shadow duration-300 hover:shadow-[0_0_0_1px_rgba(107,155,255,0.5),0_14px_44px_-8px_rgba(139,92,246,0.7)]'
+            className='group/cta relative flex items-center overflow-hidden rounded-full glass p-1.5 shadow-modern transition-shadow duration-300 hover:shadow-glow'
             aria-haspopup='dialog'
             aria-expanded={isOpen}
             aria-controls={isOpen ? 'contact-dialog' : undefined}
             aria-label='Get in touch'
           >
-            <span className='inline-flex h-10 w-10 items-center justify-center rounded-full bg-signal text-white'>
+            <span className='inline-flex h-10 w-10 items-center justify-center rounded-full bg-signal-cta text-white'>
               <svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
                 <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'></path>
               </svg>

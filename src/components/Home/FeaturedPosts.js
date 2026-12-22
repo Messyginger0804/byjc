@@ -4,26 +4,24 @@ import React from 'react'
 import BlogLayoutOne from '../Blog/BlogLayoutOne';
 import BlogLayoutTwo from '../Blog/BlogLayoutTwo';
 import Link from 'next/link';
-import { Reveal, Stagger, StaggerItem } from '../Motion';
+import { Stagger, StaggerItem } from '../Motion';
+import { SectionIntro } from '../Home/styles';
 
 function FeaturedPosts({ blogs }) {
     const slotMap = assignFeaturedSlots(blogs);
 
     return (
         <section className="container-page mt-20 md:mt-28">
-            <Reveal className="flex items-end justify-between gap-4">
-                <div>
-                    <p className="eyebrow mb-2">Handpicked</p>
-                    <h2 className="display-md font-display">Featured Posts</h2>
-                </div>
+            <div className="flex items-start justify-between gap-4">
+                <SectionIntro eyebrow="Handpicked" title="Featured Posts" />
                 <Link
                     className="font-mono-jb text-xs uppercase tracking-[0.2em] text-accent dark:text-accent-bright hover:underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright focus-visible:ring-offset-2"
                     href='/categories/all'
                 >
                     View all &rarr;
                 </Link>
-            </Reveal>
-
+            </div>
+ 
             <Stagger className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6 mt-8 md:mt-10">
                 {slotMap[FEATURED_SLOT_MAIN] && (
                     <StaggerItem className="lg:row-span-2 min-h-[24rem]">

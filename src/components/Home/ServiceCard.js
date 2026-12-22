@@ -55,7 +55,7 @@ export default function ServiceCard({ className = '', children }) {
   };
 
   return (
-    <div ref={ref} onPointerMove={onPointerMove} className={`glass-card svc-card ${className}`}>
+    <div ref={ref} onPointerMove={onPointerMove} className={`glass-card service-card svc-card ${className}`}>
       {children}
     </div>
   );
