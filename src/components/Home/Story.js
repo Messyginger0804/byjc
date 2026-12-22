@@ -5,7 +5,8 @@ import famImage from "../../../public/about-images/ma-and-fam.jpg";
 import serviceImage from "../../../public/about-images/serviceCollege.png";
 import { SectionIntro, sectionShell, textLink } from "./styles";
 
-// Facts drawn from src/data/about.js and src/data/resumeData.js.
+// Facts drawn from src/data/about.js and src/data/resumeData.js, except the
+// father-of-three line, which is not in either file.
 const BEATS = [
     {
         title: "A family man first",

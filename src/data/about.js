@@ -1,35 +1,80 @@
-import fam from "../../public/about-images/ma-and-fam.jpg";
+import resumeData, { earlierCareer } from "@/data/resumeData";
 import service from "../../public/about-images/serviceCollege.png";
 import cyc from "../../public/about-images/cyc.png";
 import dsd from "../../public/about-images/dsd2.png";
 
-export const sections = [
+// Employer dates live in resumeData.js only. A renamed company fails loudly instead of rendering no date.
+export function periodFor(company) {
+    const job = [...resumeData, ...earlierCareer].find((entry) => entry.company === company);
+    if (!job) throw new Error(`periodFor: company "${company}" is not in src/data/resumeData.js`);
+    return job.duration;
+}
+
+export const chapters = [
+    { id: "before-code", title: "Before code" },
+    { id: "the-work", title: "The work" },
+    { id: "the-stack", title: "The stack" },
+    { id: "community", title: "Community" },
+];
+
+const employer = (chapter, org, role, details) => ({ chapter, org, role, period: periodFor(org), ...details });
+
+export const timeline = [
     {
-        title: "Family Man",
-        text: `As a proud father of three, my family is at the heart of everything I do. They inspire me to push boundaries and strive for excellence in all aspects of life. Whether it’s late-night coding or weekend adventures, I cherish every moment spent with them and work to create a better future for us all.`,
-        image: fam,
-        alt: "Me with my family",
-        reverse: false,
-    },
-    {
-        title: "Service Industry Roots",
-        text: `Before diving into software development, I spent over 15 years in the service industry as an employee and a manager. This experience taught me the importance of communication, leadership, and adaptability—skills that continue to serve me well in my tech career.`,
+        chapter: "before-code",
+        label: "Service industry",
+        text: "I spent more than 15 years in the service industry, first as an employee and then as a manager. It’s where I learned to communicate, adapt, and take care of the person in front of me. Nobody files a ticket when the line is out the door.",
         image: service,
         alt: "Service industry work",
-        reverse: true,
     },
+    employer("before-code", "ALDI USA", "Store Manager", {
+        text: "Six years as a store manager, leading a team and putting customers first. The leadership part of my job started here, long before I knew what a pull request was.",
+    }),
     {
-        title: "Commit Your Code Conference",
-        text: `I’ve now attended Commit Your Code twice, and it’s still the only conference I’ve ever been to — and I absolutely loved it. The energy, the people, and the sense of community make it such a special experience. It’s inspiring to see developers from all walks of life come together, share knowledge, and support each other. Hopefully, we’ll get to do it again next year, because this community is something truly worth celebrating.`,
-        image: cyc,
-        alt: "Commit Your Code Conference",
-        reverse: false,
+        chapter: "before-code",
+        label: "Career change",
+        text: "I changed careers into software development and became a UTD alum. I showed up with a manager’s habits and a beginner’s commit history.",
     },
+    employer("the-work", "DFW Software Consulting", "CTO & Founder", {
+        text: "I founded DFW Software Consulting in 2023 and still run it. It’s my own consultancy: SaaS products, internal tools, integrations and automation for small businesses and teams.",
+        tech: ["React", "Next.js", "FastAPI", "PostgreSQL", "Docker", "Coolify", "NGINX", "Cloudflare"],
+    }),
+    employer("the-work", "iServiceWeb", "Lead Intern Engineer", {
+        text: "Promoted to Lead Intern Engineer within three months. I led a team of three interns, ran code reviews, helped set development standards, and built Node.js services, authentication and Stripe payment flows. Code review turned out to be coaching with better tooling.",
+        tech: ["Node.js", "Stripe"],
+    }),
+    employer("the-work", "Onix Media", "Full Stack Developer", {
+        text: "Full-stack work from the front end to the deploy. I automated content publishing, helped move legacy WordPress sites to React and Next.js, built APIs and integrations, worked on inventory and order systems, and looked after Linux deployments with NGINX and CI/CD.",
+        tech: ["React", "Next.js", "Linux", "NGINX", "CI/CD"],
+    }),
+    // The title differs from resumeData.js on purpose.
+    employer("the-work", "Craft Digital", "Senior Full-Stack AI Engineer", {
+        text: "I build production applications, integrations and LLM-powered features for clients, across the stack: front ends, APIs, databases, infrastructure, deployment, and the support that comes after launch. My pair programmers are Claude Code and Codex. They never ask to go to lunch.",
+        tech: ["Claude Code", "Codex"],
+    }),
+];
+
+export const stackIntro = "The stack changes with the problem. Some of these I use every day, and some come out when the job calls for them.";
+
+export const stack = [
+    { name: "Front end", items: ["React", "Next.js", "Vue", "Svelte", "Vite"] },
+    { name: "Back end", items: ["Node.js", "FastAPI", "Fastify", "PostgreSQL", "Drizzle"] },
+    { name: "Infrastructure", items: ["Docker", "Coolify", "NGINX", "Cloudflare", "Proxmox"] },
+    { name: "AI tools", items: ["Claude", "Codex", "Gemini", "Ollama"] },
+    { name: "Testing", items: ["Cypress", "Pytest", "Vitest"] },
+];
+
+export const community = [
     {
-        title: "Dallas Software Developer",
-        text: `As an active member of the Dallas Software Developer Meetups, I’ve had the opportunity to share my knowledge and learn from an incredible community of tech enthusiasts. Giving talks and collaborating with fellow developers has been both rewarding and enriching. I’m excited for future opportunities to engage with this vibrant community.`,
+        title: "Dallas Software Developers",
+        text: "I’m a member of the Dallas Software Developers meetups, where I’ve given talks and learned plenty from people smarter than me.",
         image: dsd,
         alt: "Dallas Software Developer Meetup",
-        reverse: true,
+    },
+    {
+        title: "Commit Your Code",
+        text: "I’ve been to Commit Your Code twice. It’s still the only conference I’ve ever attended, so it remains undefeated.",
+        image: cyc,
+        alt: "Commit Your Code Conference",
     },
 ];

@@ -4,7 +4,7 @@ import { Magnetic } from "@/components/Motion";
 import siteMetadata from "@/utils/metaData";
 import { focusRing, ghostCta, primaryCta } from "./styles";
 
-// Personal facts from src/data/about.js, src/data/utilities.js and src/data/resumeData.js.
+// Personal facts from src/data/about.js, src/data/utilities.js, src/data/resumeData.js and ./Story.js.
 const CHIPS = ["Dad of three", "15 years in the service industry before code", "Dallas dev community regular", "Commit Your Code, twice"];
 
 export default function Hero() {
