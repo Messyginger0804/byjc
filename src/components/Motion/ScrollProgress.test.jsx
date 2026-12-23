@@ -19,6 +19,8 @@ const scrollPage = (y) => {
 
 describe('ScrollProgress', () => {
   it('is moved by script in a browser without scroll-driven animations', () => {
+    // jsdom 31 reports scroll-driven animations as supported; state the capability instead of inheriting it.
+    vi.stubGlobal('CSS', { supports: () => false });
     const { container } = render(<MotionProvider><ScrollProgress /></MotionProvider>);
     scrollPage(500);
     expect(container.firstChild.style.transform).toBe('scaleX(0.25)');
