@@ -111,3 +111,12 @@ Format: signature, cause, fix, date. Policies and quirks that are not failures l
 - Tried and failed: nothing.
 - Status: fixed in the spec.
 - Date: 2026-12-23
+
+## After deploy, job `warm`: second answer was not served from the cache (x-vercel-cache: MISS)
+- Signature: the `warm` job of `.github/workflows/after-deploy.yml` fails with `<path>: second answer was not served from the cache (x-vercel-cache: MISS)` for pages rendered on demand (post pages, category pages, the joke deck); in the first production run, 33 of 46 URLs.
+- Cause: the script expected a cached answer on the request sent immediately after the one that rendered the page. The pages were cached: about seven minutes after the run, `/categories/all`, a post page and the joke deck answered `HIT`, and the `date` of the stored category page was the time of the run's own requests. Vercel's documentation says later requests for a cold path are a `HIT`, not that the very next one is.
+- Fix: `warm` asks again, 2 s apart, six requests per URL at most, and still fails a page that is never cached. The failure now reads `not served from the cache after 6 requests`. See `perf-gates.md`.
+- Unproven: how long Vercel takes to store a copy, and so that 8 s is enough; the miss cannot be reproduced on a warm site. The next production deployment is the first real test.
+- Tried and failed: nothing.
+- Status: fixed in the script; to be confirmed on the next production deployment.
+- Date: 2026-12-23

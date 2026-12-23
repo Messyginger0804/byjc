@@ -55,7 +55,11 @@ afterEach(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-const run = (options = {}) => warm({ origin, ...options });
+let pauses;
+beforeEach(() => { pauses = []; });
+
+const run = (options = {}) => warm({ origin, pause: async (ms) => { pauses.push(ms); }, ...options });
+const requestsFor = (url) => requests.filter((r) => r.url === url).length;
 
 describe('warm', () => {
   it('passes a cached site and requests every listed URL twice, one GET at a time', async () => {
@@ -65,6 +69,7 @@ describe('warm', () => {
     const urls = requests.map((r) => r.url);
     for (const url of Object.keys(routes)) expect(urls.filter((u) => u === url)).toHaveLength(2);
     expect(urls).toHaveLength(18);
+    expect(pauses).toEqual([]);
     for (let i = 0; i < urls.length; i += 2) expect(urls[i]).toBe(urls[i + 1]);
     for (const request of requests) {
       expect(request.method).toBe('GET');
@@ -74,14 +79,24 @@ describe('warm', () => {
     }
   });
 
-  it('fails when the second answer is still a miss', async () => {
-    routes['/blogs'].cache = ['MISS', 'MISS'];
-    expect((await run()).failures).toEqual(['/blogs: second answer was not served from the cache (x-vercel-cache: MISS)']);
+  // A page rendered on demand can still miss on the request right after the one that rendered it.
+  it('asks again after a pause until the answer comes from the cache', async () => {
+    routes['/blogs'].cache = ['MISS', 'MISS', 'HIT'];
+    expect((await run()).failures).toEqual([]);
+    expect(requestsFor('/blogs')).toBe(3);
+    expect(pauses).toEqual([2000]);
+  });
+
+  it('fails a page that is never cached, after six requests', async () => {
+    routes['/blogs'].cache = ['MISS'];
+    expect((await run()).failures).toEqual(['/blogs: not served from the cache after 6 requests (x-vercel-cache: MISS)']);
+    expect(requestsFor('/blogs')).toBe(6);
+    expect(pauses).toEqual([2000, 2000, 2000, 2000]);
   });
 
   it('fails when the answer says nothing about the cache', async () => {
     delete routes['/blogs'].cache;
-    expect((await run()).failures).toEqual(['/blogs: second answer was not served from the cache (x-vercel-cache: none)']);
+    expect((await run()).failures).toEqual(['/blogs: not served from the cache after 6 requests (x-vercel-cache: none)']);
   });
 
   it('fails when Cache-Control differs from the table', async () => {
@@ -127,7 +142,7 @@ describe('warm', () => {
     routes['/blogs'].cache = ['MISS', 'MISS'];
     expect((await run()).failures).toEqual([
       '/about: redirects to an unreadable URL',
-      '/blogs: second answer was not served from the cache (x-vercel-cache: MISS)',
+      '/blogs: not served from the cache after 6 requests (x-vercel-cache: MISS)',
     ]);
   });
 

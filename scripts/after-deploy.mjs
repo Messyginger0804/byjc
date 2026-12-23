@@ -1,9 +1,10 @@
 // Checks the live site from outside. It only sends GET requests, to one fixed host, with no credentials.
-//   node scripts/after-deploy.mjs warm       request every listed URL twice; the second answer must be cached
+//   node scripts/after-deploy.mjs warm       request every listed URL twice or more, until an answer is cached
 //   node scripts/after-deploy.mjs keepalive  one request that runs a database query
 // It has no dependencies, so the workflow runs it without installing anything.
 // Cache windows are not checked: Vercel does not send s-maxage on to the client.
 import { readFileSync, realpathSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 export const SITE_ORIGIN = 'https://www.byjc.dev';
@@ -11,6 +12,10 @@ export const table = JSON.parse(readFileSync(new URL('./after-deploy-table.json'
 
 const USER_AGENT = 'site-check/1.0';
 const TIMEOUT_MS = 30_000;
+// A page rendered on demand can still miss right after the request that rendered it: Vercel gives no time by
+// which the copy is stored. The second request goes at once, each later one after a pause (8 s in all).
+const MAX_REQUESTS = 6;
+const PAUSE_MS = 2_000;
 // STALE is a cached answer being renewed; PRERENDER is the copy made by the build.
 const CACHED = new Set(['HIT', 'STALE', 'PRERENDER']);
 // The comments of a slug are never cached, and the query runs whether or not a post has that slug.
@@ -50,20 +55,25 @@ async function follow(origin, path, allowed, options) {
 
 const directives = (value) => value.toLowerCase().split(',').map((part) => part.trim()).filter(Boolean).sort().join(',');
 
-/** Requests one path twice and returns the second body, or null when the path could not be read. */
-async function checkPath(path, { origin, rows, fail, options }) {
+/** Requests one path until the answer is cached and returns the last body, or null when the path could not be read. */
+async function checkPath(path, { origin, rows, fail, pause, options }) {
   const row = rows.find((candidate) => new RegExp(candidate.pattern).test(path));
   if (!row) {
     fail(`${path}: no row in the Cache-Control table`);
     return null;
   }
   let response;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  let cache;
+  // The first answer does not count: the second request is made even when the first one came from the cache.
+  for (let request = 1; request <= MAX_REQUESTS; request += 1) {
+    if (request > 2) await pause(PAUSE_MS);
     response = await follow(origin, path, row.redirects ?? 0, options);
     if (response.error) {
       fail(`${path}: ${response.error}`);
       return null;
     }
+    cache = response.headers.get('x-vercel-cache');
+    if (request > 1 && CACHED.has(cache)) break;
   }
   const cacheControl = response.headers.get('cache-control') ?? '';
   if (/\b(no-store|private)\b/i.test(cacheControl)) {
@@ -71,9 +81,8 @@ async function checkPath(path, { origin, rows, fail, options }) {
   } else if (directives(cacheControl) !== directives(row.cacheControl)) {
     fail(`${path}: Cache-Control is "${cacheControl}", expected "${row.cacheControl}"`);
   }
-  const cache = response.headers.get('x-vercel-cache');
   if (!CACHED.has(cache)) {
-    fail(`${path}: second answer was not served from the cache (x-vercel-cache: ${cache ?? 'none'})`);
+    fail(`${path}: not served from the cache after ${MAX_REQUESTS} requests (x-vercel-cache: ${cache ?? 'none'})`);
   }
   return response.body;
 }
@@ -90,11 +99,11 @@ function collector(report) {
   return { failures, fail };
 }
 
-/** Requests the sitemap, the feed, every page the sitemap lists and every category, each twice and one at a time. */
-export async function warm({ origin = SITE_ORIGIN, table: expected = table, fetch = globalThis.fetch, timeoutMs = TIMEOUT_MS, report = () => {} } = {}) {
+/** Requests the sitemap, the feed, every page the sitemap lists and every category, one at a time. */
+export async function warm({ origin = SITE_ORIGIN, table: expected = table, fetch = globalThis.fetch, timeoutMs = TIMEOUT_MS, pause = sleep, report = () => {} } = {}) {
   const { failures, fail } = collector(report);
   const done = new Set();
-  const context = { origin, rows: expected.rows, fail, options: { fetch, timeoutMs } };
+  const context = { origin, rows: expected.rows, fail, pause, options: { fetch, timeoutMs } };
   const check = async (path) => {
     if (done.has(path)) return null;
     done.add(path);
