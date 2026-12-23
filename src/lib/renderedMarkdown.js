@@ -7,7 +7,7 @@ import { unstable_cache } from 'next/cache';
  * not reach the posts that are stored already. renderedMarkdown.test.js fails when the value is out of date and prints
  * the expected one.
  */
-export const PIPELINE_VERSION = '0f47266980cd2de1';
+export const PIPELINE_VERSION = 'c04e8c7846803d72';
 
 // Legacy MDX posts used <Image src="..." alt="..." />; convert to Markdown images
 // (JSX stays disabled, so the sanitizer never sees raw HTML).
