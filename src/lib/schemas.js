@@ -124,6 +124,12 @@ export const commentSchema = buildValidator({
   body: { type: 'string', trim: true, min: 1, max: 2000, required: true },
 });
 
+export const contactSchema = buildValidator({
+  name: { type: 'string', trim: true, min: 1, max: 80, required: true },
+  contact: { type: 'string', trim: true, min: 1, max: 254, required: true },
+  message: { type: 'string', trim: true, min: 1, max: 5000, required: true },
+});
+
 export const blogSchema = buildValidator({
   title: { type: 'string', trim: true, min: 1, max: 200, required: true },
   description: { type: 'string', trim: true, min: 1, max: 500, required: true },
