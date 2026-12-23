@@ -4,6 +4,10 @@ import { blogs, comments } from '../../../../../db/schema.js';
 import { eq, and, desc, gt, lte, sql } from 'drizzle-orm';
 import { commentSchema, validateBody } from '@/lib/schemas';
 import { errorResponse, rateLimitByIp, readJsonBody, trustedClientIpErrorResponse } from '@/lib/apiRequest';
+import { purgeComments } from '@/lib/commentCache';
+
+// Seconds. Room for the second purge of purgeComments, which runs after the response.
+export const maxDuration = 30;
 
 // Hidden form field a person never fills in; bots that fill every input do.
 const HONEYPOT_FIELD = 'hp_field';
@@ -92,7 +96,7 @@ export async function POST(request, { params }) {
                 body: comments.body,
                 created_at: comments.created_at,
             });
-            return { kind: 'created', comment: created };
+            return { kind: 'created', blogId, comment: created };
         });
 
         if (result.kind === 'blog-not-found') {
@@ -102,6 +106,8 @@ export async function POST(request, { params }) {
             return NextResponse.json({ error: 'Duplicate comment' }, { status: 409 });
         }
 
+        // The comment is stored: from here on nothing may turn the answer into an error.
+        purgeComments(result.blogId);
         return NextResponse.json(result.comment, { status: 201 });
     } catch (err) {
         const ipError = trustedClientIpErrorResponse(err);

@@ -1,11 +1,40 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { format } from 'date-fns'
+import { useRouter } from 'next/navigation'
+import { formatShortDate } from '@/lib/formatDate'
 
-export default function CommentsSection({ slug }) {
-    const [comments, setComments] = useState([])
-    const [loading, setLoading] = useState(true)
+// One entry per id, oldest first. `latest` wins, also for the order within a millisecond: the server orders by
+// microseconds, which the dates do not carry.
+function merge(older, latest) {
+    const known = new Set(latest.map(comment => comment.id))
+    return [...latest, ...older.filter(comment => !known.has(comment.id))]
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+}
+
+// Comments posted in this tab, by post. The page a visitor comes back to can be a copy from before the comment: the
+// router keeps pages for minutes, and a server without a CDN in front also lets the browser's own cache answer once with
+// an old one. Empty in the server HTML and during hydration.
+const postedHere = new Map()
+// The router keeps a page for five minutes, and one fetched before the second purge (12 s) can still be old. After that
+// the page alone decides, so that a comment the admin deleted does not come back.
+const POSTED_HERE_MS = 5.5 * 60 * 1000
+
+function recentlyPosted(slug) {
+    return (postedHere.get(slug) ?? []).filter(({ at }) => Date.now() - at < POSTED_HERE_MS)
+}
+
+/**
+ * `comments` is what the server rendered into the page: the newest part of the thread, oldest first, or null when it
+ * could not be read. `complete` says that it is the whole thread; if not, the rest is loaded from the API.
+ */
+export default function CommentsSection({ slug, comments: fromPage = null, complete = false }) {
+    const router = useRouter()
+    // Everything seen so far: from the page, from the API and posted here. Nothing is taken away while the page is
+    // open, so neither a refreshed page nor a late answer can hide a comment that was already shown.
+    const [comments, setComments] = useState(() => merge(recentlyPosted(slug).map(({ comment }) => comment), fromPage ?? []))
+    const [mergedPage, setMergedPage] = useState(fromPage)
+    const [allLoaded, setAllLoaded] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [formError, setFormError] = useState('')
     const [loadError, setLoadError] = useState(false)
@@ -13,7 +42,13 @@ export default function CommentsSection({ slug }) {
     const [body, setBody] = useState('')
     const [trap, setTrap] = useState('')
 
-    const refreshComments = useCallback(() => (
+    if (mergedPage !== fromPage) {
+        setMergedPage(fromPage)
+        setComments(prev => merge(prev, fromPage ?? []))
+    }
+    const hasAll = complete || allLoaded
+
+    const loadAll = useCallback(() => (
         fetch(`/api/comments/${slug}`)
             .then(r => {
                 if (!r.ok) throw new Error('Failed to load comments')
@@ -21,18 +56,17 @@ export default function CommentsSection({ slug }) {
             })
             .then(data => {
                 if (!Array.isArray(data)) throw new Error('Invalid comments response')
-                const fetched = data
-                // Keep comments posted locally while the request was in flight
-                setComments(prev => [...fetched, ...prev.filter(c => !fetched.some(f => f.id === c.id))])
+                setComments(prev => merge(prev, data))
+                setAllLoaded(true)
             })
     ), [slug])
 
     useEffect(() => {
-        refreshComments()
+        if (complete) return
+        loadAll()
             .then(() => setLoadError(false))
             .catch(() => setLoadError(true))
-            .finally(() => setLoading(false))
-    }, [refreshComments])
+    }, [complete, loadAll])
 
     async function handleSubmit(e) {
         e.preventDefault()
@@ -56,8 +90,9 @@ export default function CommentsSection({ slug }) {
 
             if (res.status === 409) {
                 setFormError('That comment was already posted.')
+                router.refresh()
                 try {
-                    await refreshComments()
+                    await loadAll()
                 } catch {
                     setFormError('That comment was already posted, but the comments list could not be refreshed.')
                 }
@@ -74,9 +109,12 @@ export default function CommentsSection({ slug }) {
             }
 
             const created = await res.json()
-            setComments(prev => [...prev, created])
+            postedHere.set(slug, [...recentlyPosted(slug), { comment: created, at: Date.now() }])
+            setComments(prev => merge([created], prev))
             setName('')
             setBody('')
+            // Replaces the router's copy of the page, which was made before the comment.
+            router.refresh()
         } catch {
             setFormError('Network error. Please try again.')
         } finally {
@@ -89,23 +127,27 @@ export default function CommentsSection({ slug }) {
             <div className="glass rounded-3xl p-6 md:p-10 max-w-3xl mx-auto lg:ml-auto lg:mr-0 lg:w-2/3">
                 <p className="eyebrow mb-2">Discussion</p>
                 <h2 className="display-md font-display mb-6">
-                    Comments {comments.length > 0 && <span className="text-accent dark:text-accent-bright">({comments.length})</span>}
+                    Comments {hasAll && comments.length > 0 && <span className="text-accent dark:text-accent-bright">({comments.length})</span>}
                 </h2>
 
-                {loading ? (
-                    <p className="text-muted text-sm">Loading comments...</p>
-                ) : comments.length === 0 && loadError ? (
-                    <p role="alert" className="text-sm text-red-600 dark:text-red-400 mb-8">Comments could not be loaded. Please refresh and try again.</p>
-                ) : comments.length === 0 ? (
-                    <p className="text-muted text-sm mb-8">Be the first to leave a comment!</p>
+                {!hasAll && (loadError ? (
+                    <p role="alert" className="text-sm text-red-600 dark:text-red-400 mb-8">
+                        {`${comments.length ? 'Earlier comments' : 'Comments'} could not be loaded. Please refresh and try again.`}
+                    </p>
                 ) : (
+                    <p className="text-muted text-sm mb-4">{comments.length ? 'Loading earlier comments...' : 'Loading comments...'}</p>
+                ))}
+                {hasAll && comments.length === 0 && (
+                    <p className="text-muted text-sm mb-8">Be the first to leave a comment!</p>
+                )}
+                {comments.length > 0 && (
                     <ul className="space-y-4 mb-10">
                         {comments.map(comment => (
                             <li key={comment.id} className="rounded-2xl p-5 bg-ink/[0.04] dark:bg-white/[0.05] border border-ink/5 dark:border-white/10">
                                 <div className="flex items-center gap-3 mb-2">
                                     <span className="font-semibold text-accent dark:text-accent-bright">{comment.name}</span>
                                     <span className="font-mono-jb text-xs uppercase tracking-[0.1em] text-muted">
-                                        {format(new Date(comment.created_at), 'MMM d, yyyy')}
+                                        {formatShortDate(comment.created_at)}
                                     </span>
                                 </div>
                                 <p className="leading-relaxed">{comment.body}</p>

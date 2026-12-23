@@ -155,6 +155,9 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/drizzle', () => ({ default: db }));
 
+const revalidateTag = vi.hoisted(() => vi.fn());
+vi.mock('next/cache', async (original) => ({ ...await original(), revalidateTag }));
+
 import { GET, POST } from './route.js';
 
 const context = { params: Promise.resolve({ blogSlug: 'published-blog' }) };
@@ -223,6 +226,7 @@ describe('comments route', () => {
         expect(response.status).toBe(201);
         expect(state.wheres).toEqual([publicationPredicate]);
         expect(state.publicationLockModes).toEqual(['share']);
+        expect(revalidateTag).toHaveBeenCalledWith('comments:7', { expire: 0 });
     });
 
     it.each([

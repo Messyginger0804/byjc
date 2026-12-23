@@ -1,8 +1,8 @@
-import { format, parseISO } from 'date-fns'
 import Link from 'next/link'
 import React from 'react'
 import { slug } from 'github-slugger'
 import { getPrimaryBlogTag } from '@/lib/blogPresentation'
+import { formatShortDate } from '@/lib/formatDate'
 
 const BlogDetails = ({ blog }) => {
     const publishedAt = blog.publishedAt || blog.published_at;
@@ -13,7 +13,7 @@ const BlogDetails = ({ blog }) => {
             <div className={`flex items-center gap-x-8 gap-y-2 flex-wrap ${mono}`}>
                 <time className="flex items-center gap-2" dateTime={publishedAt}>
                     <span className="text-muted">Published</span>
-                    {format(parseISO(publishedAt), "MMM d, yyyy")}
+                    {formatShortDate(publishedAt)}
                 </time>
                 <div className="flex items-center gap-2">
                     <span className="text-muted">Read</span>

@@ -3,7 +3,7 @@ import React from 'react'
 import Tag from '../Elements/Tag'
 import Link from 'next/link'
 import { slug } from 'github-slugger'
-import { format } from 'date-fns'
+import { formatPaddedDate } from '@/lib/formatDate'
 import { getBlogCardData } from './getBlogCardData'
 
 function BlogLayoutOne({ blog }) {
@@ -36,7 +36,7 @@ function BlogLayoutOne({ blog }) {
                     </Link>
                 </h2>
                 <time className="block mt-3 font-mono-jb text-xs uppercase tracking-[0.15em] text-white/75">
-                    {format(new Date(publishedAt), "MMM dd, yyyy")}
+                    {formatPaddedDate(publishedAt)}
                 </time>
             </div>
         </div>
