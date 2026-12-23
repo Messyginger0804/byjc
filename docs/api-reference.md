@@ -223,6 +223,12 @@ Sends a visitor message as plain text to the server-configured recipient. This i
 
 `name`, `contact`, and `message` are required strings trimmed before validation. Their maximum lengths are 80, 254, and 5000 characters respectively; each must contain at least one character after trimming. `contact` accepts either phone or email text and does not enforce a format. Unknown fields are ignored for delivery. An optional `hp_field` is checked after validation: any value other than absent, `null`, or `""` returns the normal success response without sending mail (whitespace counts as filled).
 
+**Deployment rules:**
+- On Vercel (`VERCEL` is nonempty and not `0`), only `VERCEL_ENV=production` allows sending. Missing `VERCEL_ENV` or any other value blocks sending.
+- Self-hosted (`VERCEL` is unset, empty, or `0`) can send when configured.
+- `VERCEL_ENV=preview` always blocks sending, including on self-hosted deployments.
+- Missing configuration or a blocked deployment returns `503` after Origin and Content-Type checks, before rate limiting or sending.
+
 **Rate limit:** Requests are counted before the body is read or validated: 3 requests per client in a fixed 10-minute window starting with the first counted request. IPv6 traffic also consumes a shared /64 bucket with 4x capacity (12 requests) in its own fixed 10-minute window; either bucket can deny a request. An exhausted bucket returns `429` with `{ "error": "Too many messages. Please try again later." }` and `Retry-After` seconds remaining in the denying bucket's window. The limiter is fail-closed: unavailable client identity, database errors, or a missing `rate_limit_buckets` table return `503`.
 
 **Responses:**
@@ -233,9 +239,9 @@ Sends a visitor message as plain text to the server-configured recipient. This i
 - `415`: `{ "error": "Expected JSON" }`.
 - `429`: rate limit exceeded as above.
 - `502`: `{ "error": "Unable to send your message" }` when Resend rejects the request or returns an invalid response.
-- `503`: `{ "error": "Contact form is temporarily unavailable" }` when required server configuration is missing, the deployment is a preview, client identity/limiter is unavailable, or delivery throws.
+- `503`: `{ "error": "Contact form is temporarily unavailable" }` when configuration is missing, the deployment disallows sending, client identity/limiter is unavailable, or delivery throws.
 
-Configuration is server-side `RESEND_API_KEY`, `CONTACT_EMAIL_FROM`, and `CONTACT_EMAIL_TO`; see [`docs/context/dev-scripts.md`](context/dev-scripts.md). Preview deployments deliberately return `503` and do not send.
+Configuration is server-side `RESEND_API_KEY`, `CONTACT_EMAIL_FROM`, and `CONTACT_EMAIL_TO`; see [`docs/context/dev-scripts.md`](context/dev-scripts.md).
 
 ---
 
