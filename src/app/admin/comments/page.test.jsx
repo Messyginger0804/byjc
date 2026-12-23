@@ -40,6 +40,20 @@ describe('admin comments page', () => {
         expect(global.fetch.mock.calls[0][0]).toBe('/api/admin/comments?limit=50&offset=0');
     });
 
+    it('dates a comment by the blog zone, whatever zone the browser is in', async () => {
+        const zone = process.env.TZ;
+        process.env.TZ = 'Asia/Tokyo';
+        try {
+            // 23:30 on 4 May in Chicago, 5 May in Tokyo.
+            routes.list = () => json(200, { data: [row(1, { created_at: '2026-05-05T04:30:00.000Z' })], hasMore: false });
+            render(<AdminCommentsPage />);
+            expect(await screen.findByText('May 4, 2026')).toBeTruthy();
+        } finally {
+            if (zone === undefined) delete process.env.TZ;
+            else process.env.TZ = zone;
+        }
+    });
+
     it('renders markup in a comment as plain text', async () => {
         routes.list = () => json(200, { data: [row(1, { body: '<img src=x onerror=alert(1)>', name: '<b>x</b>' })], hasMore: false });
         render(<AdminCommentsPage />);

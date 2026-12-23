@@ -1,15 +1,13 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { m, useMotionValue, useSpring, useTransform } from 'motion/react';
 
 const MAX_TILT = 8;
-const SPRING = { stiffness: 260, damping: 24, mass: 0.6 };
 
 /**
- * External-link tile with a premium hover: spring 3D tilt toward a fine pointer, cursor spotlight + glare,
+ * External-link tile with a premium hover: eased 3D tilt toward a fine pointer, cursor spotlight + glare,
  * animated gradient border and a lifted logo. The visual states are CSS (.brand-tile in globals.css) gated to
- * fine pointer / no reduced motion; JS only drives the tilt springs and the --mx/--my vars. The DOM is identical
+ * fine pointer / no reduced motion; JS only sets the tilt and the --mx/--my vars. The DOM is identical
  * on server, client, touch and keyboard, so hydration never remounts children.
  *
  * @param {object} props
@@ -20,10 +18,6 @@ const SPRING = { stiffness: 260, damping: 24, mass: 0.6 };
 export default function BrandTile({ href, className = '', children }) {
   const ref = useRef(null);
   const canTilt = useRef(false);
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const rotateY = useSpring(useTransform(px, [0, 1], [-MAX_TILT, MAX_TILT]), SPRING);
-  const rotateX = useSpring(useTransform(py, [0, 1], [MAX_TILT, -MAX_TILT]), SPRING);
 
   useEffect(() => {
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -48,23 +42,22 @@ export default function BrandTile({ href, className = '', children }) {
     el.style.setProperty('--mx', `${e.clientX - r.left}px`);
     el.style.setProperty('--my', `${e.clientY - r.top}px`);
     if (canTilt.current) {
-      px.set((e.clientX - r.left) / r.width);
-      py.set((e.clientY - r.top) / r.height);
+      const tilt = (share) => `${((share * 2 - 1) * MAX_TILT).toFixed(2)}deg`;
+      const [x, y] = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+      el.style.transform = `perspective(800px) rotateX(${tilt(1 - y)}) rotateY(${tilt(x)})`;
     }
   };
   const onPointerLeave = () => {
-    px.set(0.5);
-    py.set(0.5);
+    ref.current.style.transform = '';
   };
 
   return (
-    <m.a
+    <a
       ref={ref}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={`brand-tile ${className}`}
-      style={{ rotateX, rotateY, transformPerspective: 800 }}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
     >
@@ -72,6 +65,6 @@ export default function BrandTile({ href, className = '', children }) {
       <span aria-hidden="true" className="brand-fx" />
       {children}
       <span aria-hidden="true" className="brand-arrow">↗</span>
-    </m.a>
+    </a>
   );
 }

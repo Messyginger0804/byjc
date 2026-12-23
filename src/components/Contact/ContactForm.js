@@ -1,13 +1,9 @@
 "use client";
 import React, { useId, useRef, useState } from "react";
-import { ToastContainer, toast } from 'react-toastify';
-import "react-toastify/dist/ReactToastify.css";
-import emailjs from '@emailjs/browser';
 import Image from "next/image";
 import me from "../../../public/bitmoji1.png"
 import siteMetadata from "@/utils/metaData";
-
-
+import { sendContactForm } from "./sendContactForm";
 
 const inputClass =
     "peer w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] px-5 pb-2 pt-6 text-base outline-none transition-all duration-300 placeholder-transparent focus:border-accent dark:focus:border-accent-bright focus:bg-white/60 dark:focus:bg-white/[0.07] focus:shadow-[0_0_0_4px_rgb(53_104_189/0.15)] dark:focus:shadow-[0_0_0_4px_rgb(107_155_255/0.18)] focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-paper dark:focus-visible:ring-offset-ink";
@@ -29,46 +25,25 @@ function Field({ id, name, label, multiline = false, autoComplete }) {
 }
 
 export default function ContactForm({ className = "", showBookingLink = true, onSuccess }) {
-    const [loading, setLoading] = useState(false);
-    const [sent, setSent] = useState(false);
-    const form = useRef();
+    const [status, setStatus] = useState("idle"); // idle | sending | sent | failed
+    const loading = status === "sending";
+    const sent = status === "sent";
+    const form = useRef(null);
     const uid = useId();
-
-    const toastTheme = () =>
-        document.documentElement.classList.contains("dark") ? "dark" : "light";
 
     const sendEmail = async (e) => {
         e.preventDefault();
-        setLoading(true);
-        setSent(false);
-
+        setStatus("sending");
         try {
-            await emailjs.sendForm(
-                process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID,
-                process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID,
-                form.current,
-                process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY
-            );
-            toast(
-                <div className="flex items-center gap-3">
-                    <Image
-                        width={100}
-                        height={100}
-                        src={me}
-                        alt="JC"
-                    /> <h3 className='text-base font-semibold md:text-lg'>Thank you for your message, I will get back to you ASAP!</h3>
-                </div>,
-                { theme: toastTheme() }
-            );
-            e.target.reset();
-            setSent(true);
-            onSuccess?.();
+            await sendContactForm(form.current);
         } catch (err) {
             console.error("[ContactForm] EmailJS send failed:", err);
-            toast.error("Something went wrong sending your message. Please try again or book an appointment instead.", { theme: toastTheme() });
-        } finally {
-            setLoading(false);
+            setStatus("failed");
+            return;
         }
+        form.current?.reset();
+        setStatus("sent");
+        onSuccess?.();
     };
 
     return (
@@ -76,7 +51,7 @@ export default function ContactForm({ className = "", showBookingLink = true, on
             <form
                 ref={form}
                 onSubmit={sendEmail}
-                onChange={() => sent && setSent(false)}
+                onChange={() => (sent || status === "failed") && setStatus("idle")}
                 className={`w-full glass rounded-3xl p-6 sm:p-8 md:p-10 shadow-glow font-medium leading-relaxed ${className}`}
             >
                 <div className="space-y-5">
@@ -106,9 +81,22 @@ export default function ContactForm({ className = "", showBookingLink = true, on
                             </>
                         )}
                     </button>
-                    <p role="status" aria-live="polite" className="sr-only">
-                        {loading ? "Sending your message" : sent ? "Message sent" : ""}
-                    </p>
+                    <div role="status">
+                        {loading && <span className="sr-only">Sending your message</span>}
+                        {sent && (
+                            <div className="flex items-center gap-3 rounded-2xl border border-emerald-700/25 bg-emerald-600/10 px-4 py-2 dark:border-emerald-400/30 dark:bg-emerald-400/10">
+                                <Image width={64} height={64} src={me} alt="JC" />
+                                <p className="text-base font-semibold">Thank you for your message, I will get back to you ASAP!</p>
+                            </div>
+                        )}
+                    </div>
+                    <div role="alert">
+                        {status === "failed" && (
+                            <p className="rounded-2xl border border-red-700/25 bg-red-600/10 px-4 py-3 text-base font-semibold text-red-800 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200">
+                                Something went wrong sending your message. Please try again or book an appointment instead.
+                            </p>
+                        )}
+                    </div>
 
                     {showBookingLink && (
                         <>
@@ -131,16 +119,6 @@ export default function ContactForm({ className = "", showBookingLink = true, on
                     )}
                 </div>
             </form>
-            <ToastContainer
-                position="top-left"
-                autoClose={2000}
-                hideProgressBar={false}
-                newestOnTop={false}
-                closeOnClick
-                rtl={false}
-                draggable
-                pauseOnHover
-                theme="light" />
         </div>
     );
 }

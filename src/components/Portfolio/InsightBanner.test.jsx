@@ -2,6 +2,7 @@ import React from 'react';
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import MotionProvider from '@/components/Motion/MotionProvider';
 import InsightBanner from './InsightBanner';
 
 afterEach(cleanup);
@@ -21,7 +22,8 @@ describe('InsightBanner', () => {
   });
 
   it('puts the pause pill inside the band and toggles pause state', () => {
-    render(<InsightBanner insights={['One']} />);
+    // The provider is mounted in the root layout and holds the script behind the button.
+    render(<MotionProvider><InsightBanner insights={['One']} /></MotionProvider>);
     const band = screen.getByRole('region', { name: 'Highlights' });
     const btn = screen.getByRole('button', { name: 'Pause highlights' });
     expect(band.contains(btn)).toBe(true);

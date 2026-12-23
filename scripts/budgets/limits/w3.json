@@ -1,0 +1,5 @@
+{
+  "note": "The post page. Its window, its size with a long comment thread and the absence of API requests are checked on the running server by e2e/post.spec.js and e2e/comments.spec.js.",
+  "firstLoadJs": { "/blogs/[slug]": { "gzip": 204100 } },
+  "routes": { "/blogs/[slug]": { "mode": "ssg" } }
+}

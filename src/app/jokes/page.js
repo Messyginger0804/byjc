@@ -3,8 +3,6 @@ import siteMetadata from "@/utils/metaData";
 import { createPageMetadata, createJokesJsonLd } from "@/lib/metadata";
 import JsonLd from "@/components/JsonLd";
 
-export const revalidate = 300;
-
 export async function generateMetadata() {
     return createPageMetadata({
         title: "Daily Jokes | Software by JC",

@@ -5,19 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // eslint-disable-next-line no-unused-vars, @next/next/no-img-element
 vi.mock('next/image', () => ({ default: ({ fill, unoptimized, alt = '', ...props }) => <img alt={alt} {...props} /> }));
-vi.mock('motion/react', () => ({
-  AnimatePresence: ({ children }) => <>{children}</>,
-  // eslint-disable-next-line no-unused-vars
-  m: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
-}));
 
 import JokeSection from './JokeSection';
+import { AVATAR_DEFAULT, AVATAR_LOL, AVATAR_THINKING } from './JokeSection/constants';
 
 const JOKE = { setup: 'Why did the dev quit?', punchline: 'No arrays.', isOneLiner: false };
 const KEY = 'jc-joke-state';
 
 let reduced;
-const mockFetch = (impl) => { global.fetch = vi.fn(impl); };
+const RANDOM = '/api/jokes/random';
+// The deck is empty here, so every joke comes from the single-joke route. The deck has its own tests.
+const mockFetch = (impl) => {
+  global.fetch = vi.fn((url) => (url === RANDOM ? impl() : Promise.resolve({ ok: true, json: async () => [] })));
+};
+const randomCalls = () => global.fetch.mock.calls.filter(([url]) => url === RANDOM).length;
 const okJoke = (joke) => async () => ({ ok: true, json: async () => joke });
 const tick = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const typed = (text) => text.length * 50 + 100;
@@ -39,15 +40,15 @@ describe('JokeSection states', () => {
   it('shows the thinking state first and lets the visitor skip the wait by clicking the avatar', async () => {
     render(<JokeSection />);
     expect(screen.getByText('Click me to tell you a joke...')).toBeTruthy();
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status').textContent).toBe('');
 
     fireEvent.click(screen.getByRole('button', { name: 'Tell me a joke' }));
     await tick(JOKE.setup.length * 50 + 100);
 
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(randomCalls()).toBe(1);
     expect(screen.queryByText('Click me to tell you a joke...')).toBeNull();
     expect(screen.getByRole('button', { name: 'See Punchline!' })).toBeTruthy();
-    expect(screen.getByAltText("JC's reaction").getAttribute('src')).toBe('/assets/mes/intro.png');
+    expect(screen.getByAltText("JC's reaction").getAttribute('src')).toBe(AVATAR_DEFAULT);
   });
 
   it('hides the avatar button when the thinking image fails to load', () => {
@@ -99,7 +100,7 @@ describe('JokeSection states', () => {
     localStorage.setItem(KEY, '{not json');
     render(<JokeSection />);
     await tick(2000);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(randomCalls()).toBe(1);
   });
 
   it('still works when localStorage writes and removals throw', async () => {
@@ -117,11 +118,11 @@ describe('JokeSection states', () => {
     localStorage.setItem(KEY, JSON.stringify(JOKE));
     render(<JokeSection />);
     await tick(2000 + typed(JOKE.setup));
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(randomCalls()).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: 'See Punchline!' }));
     await tick(typed(JOKE.punchline));
     expect(JSON.parse(localStorage.getItem(KEY)).punchlineShown).toBe(true);
-    expect(screen.getByAltText("JC's reaction").getAttribute('src')).toBe('/assets/mes/lol.png');
+    expect(screen.getByAltText("JC's reaction").getAttribute('src')).toBe(AVATAR_LOL);
   });
 
   it('with reduced motion, shows text instantly with no typing delay', async () => {
@@ -154,7 +155,7 @@ describe('JokeSection states', () => {
     render(<JokeSection />);
     await tick(2000 + typed('Just a setup'));
     fireEvent.click(screen.getByRole('button', { name: 'See Punchline!' }));
-    expect(screen.getByAltText("JC's reaction").getAttribute('src')).toBe('/assets/mes/lol.png');
+    expect(screen.getByAltText("JC's reaction").getAttribute('src')).toBe(AVATAR_LOL);
     expect(screen.getByRole('button', { name: 'Get Another Joke!' })).toBeTruthy();
   });
 
@@ -168,9 +169,10 @@ describe('JokeSection states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Get Another Joke!' }));
     expect(localStorage.getItem(KEY)).toBeNull();
     expect(screen.getByText('Click me to tell you a joke...')).toBeTruthy();
+    expect(screen.getByAltText('JC thinking').getAttribute('src')).toBe(AVATAR_THINKING);
 
     await tick(2000 + typed(next.setup));
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(randomCalls()).toBe(1);
     expect(screen.getByRole('status').textContent).toBe(next.setup);
     expect(screen.queryByRole('button', { name: 'Get Another Joke!' })).toBeNull();
   });
@@ -201,7 +203,8 @@ describe('JokeSection states', () => {
     const { unmount } = render(<JokeSection />);
     unmount();
     await tick(3000);
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(randomCalls()).toBe(0);
+    expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it('restores a cached, fully revealed joke that has no punchline text', async () => {
@@ -249,6 +252,8 @@ describe('JokeSection states', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { unmount } = render(<JokeSection />);
     fireEvent.click(screen.getByRole('button', { name: 'Tell me a joke' }));
+    await tick(0);
+    expect(randomCalls()).toBe(1);
     unmount();
     await act(async () => { resolve({ ok: true, json: async () => JOKE }); });
     await tick(1000);

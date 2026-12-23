@@ -1,7 +1,7 @@
 import ImageWithRetry from '@/components/UI/ImageWithRetry';
 import Link from 'next/link';
 import React from 'react'
-import { format } from 'date-fns'
+import { formatPaddedDate } from '@/lib/formatDate'
 import Tag from '../Elements/Tag';
 import { slug } from 'github-slugger';
 import { sortBlogs } from '@/utils'
@@ -49,7 +49,7 @@ function HomeCover({ blogs }) {
                         <Tag link={`/categories/${slug(primaryTag)}`} name={primaryTag} className="relative z-20" />
                         {publishedAt && (
                             <time className="font-mono-jb text-xs uppercase tracking-[0.15em] text-white/75">
-                                {format(new Date(publishedAt), 'MMM dd, yyyy')}
+                                {formatPaddedDate(publishedAt)}
                             </time>
                         )}
                     </div>

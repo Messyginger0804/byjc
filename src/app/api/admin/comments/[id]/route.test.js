@@ -4,10 +4,13 @@ const state = vi.hoisted(() => ({ deleted: [], deleteIds: [] }));
 const del = vi.hoisted(() => vi.fn());
 const requireAdminSession = vi.hoisted(() => vi.fn());
 
-vi.mock('../../../../../../db/schema.js', () => ({ comments: { id: 'comments.id' } }));
+vi.mock('../../../../../../db/schema.js', () => ({ comments: { id: 'comments.id', blog_id: 'comments.blog_id' } }));
 vi.mock('drizzle-orm', () => ({ eq: (left, right) => ({ op: 'eq', left, right }) }));
 vi.mock('@/lib/drizzle', () => ({ default: { delete: del } }));
 vi.mock('@/lib/adminAuth', () => ({ requireAdminSession }));
+
+const revalidateTag = vi.hoisted(() => vi.fn());
+vi.mock('next/cache', async (original) => ({ ...await original(), revalidateTag }));
 
 import { NextResponse } from 'next/server';
 import { DELETE } from './route.js';
@@ -16,13 +19,13 @@ const call = (id) => DELETE(new Request(`https://example.test/api/admin/comments
 
 beforeEach(() => {
     vi.clearAllMocks();
-    state.deleted = [{ id: 12 }];
+    state.deleted = [{ id: 12, blog_id: 7 }];
     state.deleteIds = [];
     requireAdminSession.mockResolvedValue(null);
     del.mockImplementation(() => ({
         where: (predicate) => {
             state.deleteIds.push(predicate.right);
-            return { returning: async () => state.deleted };
+            return { returning: async (columns) => { state.returned = columns; return state.deleted; } };
         },
     }));
 });
@@ -53,6 +56,27 @@ describe('admin comment DELETE', () => {
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual({ success: true });
         expect(state.deleteIds).toEqual([12]);
+    });
+
+    it('drops the stored page of the post the comment was on', async () => {
+        await call('12');
+        expect(state.returned).toEqual({ id: 'comments.id', blog_id: 'comments.blog_id' });
+        expect(revalidateTag.mock.calls).toEqual([['comments:7', { expire: 0 }]]);
+    });
+
+    it('still reports success when the page cannot be dropped: the row is gone, and a retry would get 404', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        revalidateTag.mockImplementationOnce(() => { throw new Error('cache away'); });
+        const res = await call('12');
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ success: true });
+        expect(revalidateTag).toHaveBeenCalled();
+    });
+
+    it('drops nothing when nothing was deleted', async () => {
+        state.deleted = [];
+        await call('999');
+        expect(revalidateTag).not.toHaveBeenCalled();
     });
 
     it('returns 500 when the database fails', async () => {

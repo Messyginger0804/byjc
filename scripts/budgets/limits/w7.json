@@ -1,0 +1,5 @@
+{
+  "note": "The hero orb draws with its own WebGL2 code: no 3D library may come back. No lazy chunk may be larger than 15 kB gzip, the same limit e2e/hero.spec.js sets for the orb's own chunk.",
+  "forbiddenImports": ["three", "@react-three/fiber"],
+  "lazyChunks": { "maxBytes": { "gzip": 15000 } }
+}

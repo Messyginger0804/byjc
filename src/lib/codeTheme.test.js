@@ -25,3 +25,19 @@ describe('code comment contrast', () => {
         expect(ratio(effective, background)).toBeGreaterThanOrEqual(4.5);
     });
 });
+
+describe('fence languages', () => {
+    const block = async (language) => renderToStaticMarkup(await renderSafeMarkdown(`\`\`\`${language}\nNAME=value # note\n\`\`\`\n`));
+
+    it('highlights an env fence as the highlighter highlights dotenv, and keeps its label', async () => {
+        const env = await block('env');
+        expect(env).toContain('data-language="env"');
+        expect(new Set(env.match(/<span style="color:#[0-9A-F]{6}"/gi)).size).toBeGreaterThan(1);
+        expect(env.replaceAll('"env"', '"dotenv"')).toBe(await block('dotenv'));
+    });
+
+    it('shows a fence in an unknown language as plain text', async () => {
+        const unknown = await block('no-such-language');
+        expect(unknown.replace(/<[^>]+>/g, '')).toContain('NAME=value # note');
+    });
+});

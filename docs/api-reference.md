@@ -48,9 +48,11 @@ The application uses PostgreSQL with the following schema:
 ### Indexes
 
 ```sql
-CREATE INDEX blogs_slug_idx ON blogs(slug);
-CREATE INDEX blogs_published_at_idx ON blogs(published_at DESC);
-CREATE INDEX blogs_featured_slot_idx ON blogs(featured_slot);
+-- slug is indexed by its unique constraint, blogs_slug_unique
+CREATE INDEX blogs_published_at_idx ON blogs(published_at);
+CREATE UNIQUE INDEX blogs_featured_slot_unique ON blogs(featured_slot) WHERE featured_slot IS NOT NULL;
+CREATE INDEX blogs_published_idx ON blogs(published_at, id) WHERE is_published = true;
+CREATE INDEX blogs_featured_lookup_idx ON blogs(featured_slot, published_at) WHERE is_published = true;
 ```
 
 ---
@@ -59,29 +61,33 @@ CREATE INDEX blogs_featured_slot_idx ON blogs(featured_slot);
 
 ### GET /api/blogs
 
-Returns all published blog posts, ordered by publication date (newest first).
+Returns published blog posts, ordered by publication date (newest first), one page at a time.
 
 **Authentication:** None
 
-**Query Parameters:** None
+**Query Parameters:** `page` (default 1) and `limit` (1-100, default 20)
 
 **Response:**
 ```json
-[
-  {
-    "id": 1,
-    "title": "Blog Title",
-    "description": "Short description",
-    "slug": "blog-title",
-    "author": "Jeremy Ashley",
-    "tags": ["react", "nextjs"],
-    "image_url": "/blog-images/post.jpg",
-    "published_at": "2024-01-15T00:00:00.000Z",
-    "updated_at": "2024-01-15T00:00:00.000Z",
-    "is_published": true,
-    "featured_slot": null
-  }
-]
+{
+  "data": [
+    {
+      "id": 1,
+      "title": "Blog Title",
+      "description": "Short description",
+      "slug": "blog-title",
+      "author": "Jeremy Ashley",
+      "tags": ["react", "nextjs"],
+      "image_url": "/blog-images/post.jpg",
+      "published_at": "2024-01-15T00:00:00.000Z",
+      "updated_at": "2024-01-15T00:00:00.000Z",
+      "is_published": true,
+      "is_featured": false,
+      "featured_slot": null
+    }
+  ],
+  "meta": { "page": 1, "limit": 20, "total": 1, "pages": 1 }
+}
 ```
 
 **Example:**
@@ -141,8 +147,7 @@ All endpoints return consistent error responses:
 ```
 
 **Database Errors:**
-- If the database is unavailable, `GET /api/blogs` returns an empty array `[]` rather than an error
-- Single blog endpoints return `500` with error details in server logs
+- If the database is unavailable, the blog endpoints return `500` with error details in server logs
 
 **Debug Logging:**
 - Server logs include `[API]` prefix for all blog API requests
@@ -178,10 +183,10 @@ Creates a new blog post.
 | title | string | Yes | Blog post title |
 | description | string | Yes | Short description for previews |
 | content | string | Yes | MDX content |
-| author | string | Yes | Author name |
+| author | string | No | Author name (default: 'JC Ashley') |
 | tags | array | No | Array of tag strings |
 | image_url | string | No | Path to featured image |
-| slug | string | No | URL slug (auto-generated from title if not provided) |
+| slug | string | Yes | URL slug: lowercase letters, digits and hyphens, at most 120 characters. The API does not generate one |
 | is_published | boolean | No | Default: true |
 | featured_slot | string | No | One of: "featured-main", "featured-secondary-1", "featured-secondary-2" |
 | published_at | string | No | Publication date (ISO format or YYYY-MM-DD, interpreted as CST) |
@@ -193,7 +198,7 @@ Creates a new blog post.
 curl -X POST https://www.byjc.dev/api/blogs \
   -H "Content-Type: application/json" \
   -H "x-blog-secret: <secret>" \
-  -d '{"title":"New Post","description":"Description","content":"# Content","author":"Jeremy Ashley"}'
+  -d '{"title":"New Post","description":"Description","content":"# Content","slug":"new-post"}'
 ```
 
 ---
@@ -229,6 +234,37 @@ curl -X PATCH https://www.byjc.dev/api/blogs/my-post \
 
 ---
 
+### GET /api/blog-of-the-month
+
+Returns the public post in the `featured-main` slot.
+
+**Authentication:** None. Cross-origin reads are allowed for the site's own hosts and Chrome extensions; every answer has `Vary: Origin`.
+
+**Response:**
+```json
+{
+  "title": "Blog Title",
+  "url": "https://www.byjc.dev/blogs/blog-title",
+  "snippet": "Short description",
+  "image": "/blog-images/post.jpg",
+  "tags": ["react"]
+}
+```
+
+The post comes from the stored post list, so a blog write through the API shows at once, a direct SQL edit does not (see "Caching" in `docs/context/app-architecture.md`), and a database outage goes unnoticed while a copy is stored.
+
+**Errors:**
+- `404`: No public post is in the slot
+- `500`: The post list could not be read
+
+---
+
+### GET /feed.xml and GET /sitemap.xml
+
+The RSS feed (25 newest public posts) and the sitemap (static pages and every public post), both `application/xml`. They are stored copies: a blog write through the API renews them at once, a scheduled post within seconds of its publish time. With no stored copy and no database they answer `500`. `GET` and `HEAD` only: `OPTIONS` gets `204`, `POST`, `PUT`, `PATCH` and `DELETE` get `405`, and paths below the two get `404`.
+
+---
+
 ### GET /api/resume/download
 
 Downloads the resume PDF file.
@@ -238,11 +274,33 @@ Downloads the resume PDF file.
 **Response:** Binary PDF file with headers:
 - `Content-Type: application/pdf`
 - `Content-Disposition: attachment; filename="resume.pdf"`
+- `Cache-Control: public, max-age=3600`
+- `X-Robots-Tag: noindex, nofollow`
+
+Prerendered at build time; `GET` and `HEAD` only (others: `405`).
 
 **Example:**
 ```bash
 curl -o resume.pdf https://www.byjc.dev/api/resume/download
 ```
+
+---
+
+### GET /api/jokes/deck/1
+
+No auth. `200`: an array of up to 50 different jokes in random order, each `{ setup, punchline, isOneLiner }` (`punchline` is `null` for a one-liner); `[]` when there are none. A stored copy, kept for a day and purged by joke writes through the API. Any other version: `404`. `GET` and `HEAD`; `OPTIONS` gets `204`, `POST`, `PUT`, `PATCH` and `DELETE` get `405`, other methods `400`.
+
+### GET /api/jokes/random
+
+No auth. `200`: one joke in the same shape, or `null` when there are none. `Cache-Control: s-maxage=10`. CORS for `byjc.dev`, `www.byjc.dev` and Chrome extension origins; `OPTIONS` answers `204`. Both `200` and `204` have `Vary: Origin` for every origin, so a shared cache does not hand one origin's copy to another.
+
+### GET /api/jokes (admin session or x-blog-secret)
+
+Query `search`, `page`, `limit` (max 200). `200`: `{ data, meta: { page, limit, total, pages } }`, `Cache-Control: private, no-store`.
+
+### PATCH /api/jokes/top10 (admin session)
+
+Body `{ "jokeIds": [...] }`, at most 15 entries. Replaces the whole ranking: repeated ids count once in their first place, the first ten are ranked 1 to 10, `[]` clears the ranking. `200`: `{ savedCount, droppedCount, savedIds }`. `400`, ranking unchanged: not an array, more than 15 entries, an id that is not a positive integer, or an id that names no joke. Overlapping saves run one after the other, so each succeeds and the last one's list is left.
 
 ---
 
@@ -275,13 +333,7 @@ This reads an MD file with YAML frontmatter and creates the blog via the API.
 ### Feature a Blog
 
 ```bash
-npm run blog:feature -- --slug=my-post --slot=featured-main
-```
-
-### Migrate Blogs (development)
-
-```bash
-npm run blog:migrate
+npm run blog:feature -- --slug my-post --slot featured-main
 ```
 
 ---
@@ -305,9 +357,13 @@ Query parameters: `limit` (integer 1-100, default 50) and `offset` (integer 0 or
 }
 ```
 
+The answer is sent with `Cache-Control: private, no-store`.
+
 ### DELETE /api/admin/comments/{id}
 
 Permanently deletes one comment. `id` must be digits only (`400` otherwise). Returns `{ "success": true }`, or `404` when the comment does not exist.
+
+A stored comment and an admin delete renew the post page at once (and again 12 seconds later).
 
 ### Comment form honeypot
 

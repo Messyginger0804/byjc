@@ -8,22 +8,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // Vercel can regenerate the home page for the path `/index`, so the server render sees `/index`
 // while the browser hydrates on `/`. Layout components must produce the same markup for both.
 let mockPath = '/';
-vi.mock('next/navigation', () => ({ usePathname: () => mockPath }));
-vi.mock('next/link', () => ({ default: ({ children, ...props }) => <a {...props}>{children}</a> }));
+vi.mock('next/navigation', () => ({ usePathname: () => mockPath, useRouter: () => ({}) }));
+// eslint-disable-next-line no-unused-vars
+vi.mock('next/link', () => ({ default: ({ children, prefetch, ...props }) => <a {...props}>{children}</a> }));
 vi.mock('next/dynamic', () => ({ default: () => () => <div /> }));
 vi.mock('@/hooks/useScrollDirection', () => ({ useScrollDirection: () => ({ compact: false }) }));
 vi.mock('@/components/Motion/Magnetic', () => ({ default: ({ children }) => <>{children}</> }));
 vi.mock('./ThemeToggle', () => ({ default: () => <button type="button">Theme</button> }));
 vi.mock('../Socials/Index', () => ({ default: () => <ul><li>Socials</li></ul> }));
-vi.mock('motion/react', async (orig) => ({
-  ...(await orig()),
-  m: {
-    // eslint-disable-next-line no-unused-vars
-    span: ({ layoutId, transition, ...props }) => <span {...props} />,
-    // eslint-disable-next-line no-unused-vars
-    div: ({ initial, animate, exit, transition, ...props }) => <div {...props} />,
-  },
-}));
 
 import NavLinks from './NavLinks';
 import MobileNav from './MobileNav';

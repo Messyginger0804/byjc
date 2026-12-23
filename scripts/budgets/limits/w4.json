@@ -1,0 +1,17 @@
+{
+  "note": "The jokes page: static with no window, three small avatar images imported by the joke card, and its first-load JavaScript (measured, plus 3%). e2e/jokes.spec.js covers the requests and headers.",
+  "firstLoadJs": { "/jokes": { "gzip": 202720 } },
+  "routes": {
+    "/jokes": { "mode": "static", "minRevalidateSeconds": 31536000 },
+    "/api/jokes/deck/[version]": { "mode": "ssg" }
+  },
+  "files": [
+    {
+      "name": "joke avatars",
+      "dir": "src/components/JokeSection/avatars",
+      "maxFileBytes": 13312,
+      "maxTotalBytes": 29114,
+      "maxEdgePx": 240
+    }
+  ]
+}

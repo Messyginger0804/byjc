@@ -1,7 +1,7 @@
 import React from 'react'
 import MdxImageWithRetry from '@/components/UI/MdxImageWithRetry'
 import { isAllowedImageUrl } from '@/lib/imageHosts'
-import { renderSafeMarkdown } from '@/lib/safeMarkdown'
+import { renderSafeHast } from '@/lib/safeMarkdown'
 
 
 function MarkdownImage({ node, src, ...props }) {
@@ -17,33 +17,15 @@ function MarkdownImage({ node, src, ...props }) {
     );
 }
 
-// Legacy MDX posts used <Image src="..." alt="..." />; convert to Markdown images
-// (JSX stays disabled, so the sanitizer never sees raw HTML).
-function normalizeLegacyImages(source) {
-    if (typeof source !== 'string') return source;
-    return source.replace(/<Image\b([^>]*?)\/?>/g, (match, attrs) => {
-        const attr = (name) => attrs.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|\\{\\s*["']([^"']*)["']\\s*\\})`));
-        const pick = (m) => (m ? (m[1] ?? m[2] ?? m[3] ?? '') : '');
-        const src = pick(attr('src')).trim();
-        if (!src) return match;
-        const alt = pick(attr('alt')).replace(/[[\]\\]/g, '\\$&');
-        const url = src.replace(/[\s()]/g, (c) => encodeURIComponent(c));
-        return `![${alt}](${url})`;
-    });
-}
-
 const markdownComponents = {
     img: MarkdownImage,
 }
 
-async function RenderMdx({ source }) {
-    const markdown = await renderSafeMarkdown(normalizeLegacyImages(source), markdownComponents);
-
+/** `content` is the tree that renderedMarkdown (src/lib/renderedMarkdown.js) returns for the post. */
+export default function RenderMdx({ content }) {
     return (
         <div className='article-prose col-span-12 lg:col-span-8 prose prose-lg dark:prose-invert max-w-[68ch] w-full'>
-            {markdown}
+            {renderSafeHast(content, markdownComponents)}
         </div>
     )
 }
-
-export default RenderMdx

@@ -1,15 +1,14 @@
 import React from 'react';
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 let mockPath = '/';
-let mockReduce = false;
-vi.mock('motion/react', async (orig) => ({ ...(await orig()), useReducedMotion: () => mockReduce }));
 vi.mock('next/navigation', () => ({ usePathname: () => mockPath }));
 vi.mock('next/link', () => ({
-    default: ({ children, onClick, ...props }) => (
+    // eslint-disable-next-line no-unused-vars
+    default: ({ children, onClick, prefetch, ...props }) => (
         <a {...props} onClick={(e) => { e.preventDefault(); onClick?.(e); }}>{children}</a>
     ),
 }));
@@ -21,9 +20,17 @@ import MobileNav from './MobileNav';
 afterEach(() => {
     cleanup();
     mockPath = '/';
-    mockReduce = false;
     document.body.style.overflow = '';
 });
+
+/** Opens the menu and waits until it is ready: loaded on first use, and with the focus in it (effects run after it shows). */
+async function openMenu() {
+    const toggle = screen.getByRole('button', { name: 'Hamburger Menu' });
+    fireEvent.click(toggle);
+    const dialog = await screen.findByRole('dialog', { name: 'Site menu' });
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    return { toggle, dialog };
+}
 
 describe('MobileNav', () => {
     it('does not render focusable navigation content while closed', () => {
@@ -35,7 +42,7 @@ describe('MobileNav', () => {
 
     it('exposes an accessible navigation landmark when opened', async () => {
         const { container } = render(<MobileNav />);
-        fireEvent.click(screen.getByRole('button', { name: 'Hamburger Menu' }));
+        await openMenu();
 
         expect(screen.getByRole('navigation')).toBeTruthy();
         // jsdom has no canvas implementation, so color contrast belongs in browser CI.
@@ -44,18 +51,16 @@ describe('MobileNav', () => {
 
     it('has no axe violations in the portaled open overlay', async () => {
         render(<MobileNav />);
-        fireEvent.click(screen.getByRole('button', { name: 'Hamburger Menu' }));
-        const dialog = screen.getByRole('dialog', { name: 'Site menu' });
+        const { dialog } = await openMenu();
         expect(dialog.parentElement).toBe(document.body);
         const results = await axe(document.body, { rules: { 'color-contrast': { enabled: false } } });
         expect(results.violations).toEqual([]);
     });
 
-    it('locks body scroll when open and restores it on close', () => {
+    it('locks body scroll when open and restores it on close', async () => {
         document.body.style.overflow = 'auto';
         render(<MobileNav />);
-        const toggle = screen.getByRole('button', { name: 'Hamburger Menu' });
-        fireEvent.click(toggle);
+        const { toggle } = await openMenu();
         expect(toggle.getAttribute('aria-expanded')).toBe('true');
         expect(document.body.style.overflow).toBe('hidden');
         fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
@@ -63,10 +68,9 @@ describe('MobileNav', () => {
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('closes on Escape and returns focus to the toggle', () => {
+    it('closes on Escape and returns focus to the toggle', async () => {
         render(<MobileNav />);
-        const toggle = screen.getByRole('button', { name: 'Hamburger Menu' });
-        fireEvent.click(toggle);
+        const { toggle } = await openMenu();
         act(() => {
             fireEvent.keyDown(window, { key: 'Escape' });
         });
@@ -75,11 +79,9 @@ describe('MobileNav', () => {
         expect(document.activeElement).toBe(toggle);
     });
 
-    it('wraps focus with Tab from the last control and Shift+Tab from the first, without closing', () => {
+    it('wraps focus with Tab from the last control and Shift+Tab from the first, without closing', async () => {
         render(<MobileNav />);
-        const toggle = screen.getByRole('button', { name: 'Hamburger Menu' });
-        fireEvent.click(toggle);
-        const dialog = screen.getByRole('dialog', { name: 'Site menu' });
+        const { toggle, dialog } = await openMenu();
         const focusable = Array.from(dialog.querySelectorAll('a[href], button:not([disabled])'));
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
@@ -98,21 +100,19 @@ describe('MobileNav', () => {
         expect(toggle.getAttribute('aria-expanded')).toBe('true');
     });
 
-    it('closes when the route changes while open', () => {
+    it('closes when the route changes while open', async () => {
         const { rerender } = render(<MobileNav />);
-        const toggle = screen.getByRole('button', { name: 'Hamburger Menu' });
-        fireEvent.click(toggle);
+        const { toggle } = await openMenu();
         expect(toggle.getAttribute('aria-expanded')).toBe('true');
         mockPath = '/about';
         rerender(<MobileNav />);
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('closes when a link is clicked, uses baseUrl, and focuses the first link on open', () => {
+    it('closes when a link is clicked, uses baseUrl, and focuses the first link on open', async () => {
         mockPath = '/about';
         render(<MobileNav baseUrl="https://x.dev" />);
-        const toggle = screen.getByRole('button', { name: 'Hamburger Menu' });
-        fireEvent.click(toggle);
+        const { toggle } = await openMenu();
         expect(document.activeElement.textContent).toBe('Home');
         expect(screen.getByRole('link', { name: 'About' }).getAttribute('aria-current')).toBe('page');
         expect(screen.getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBeNull();
@@ -122,24 +122,23 @@ describe('MobileNav', () => {
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('toggle button closes an open menu', () => {
+    it('toggle button closes an open menu', async () => {
         render(<MobileNav />);
-        const toggle = screen.getByRole('button', { name: 'Hamburger Menu' });
-        fireEvent.click(toggle);
+        const { toggle } = await openMenu();
         fireEvent.click(toggle);
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('lists Work with me as an external link to DFWSC in the open menu', () => {
+    it('lists Work with me as an external link to DFWSC in the open menu', async () => {
         render(<MobileNav />);
-        fireEvent.click(screen.getByRole('button', { name: 'Hamburger Menu' }));
+        await openMenu();
         const link = screen.getByRole('link', { name: /Work with me/ });
         expect(link.getAttribute('href')).toBe('https://dfwsc.com');
         expect(link.getAttribute('target')).toBe('_blank');
         expect(link.textContent).toContain('opens in a new tab');
     });
 
-    it('closes when the viewport grows past the md breakpoint, but ignores changes that stay narrow', () => {
+    it('closes when the viewport grows past the md breakpoint, but ignores changes that stay narrow', async () => {
         let listener;
         const removeEventListener = vi.fn();
         const original = window.matchMedia;
@@ -150,8 +149,7 @@ describe('MobileNav', () => {
         }));
         try {
             render(<MobileNav />);
-            const toggle = screen.getByRole('button', { name: 'Hamburger Menu' });
-            fireEvent.click(toggle);
+            const { toggle } = await openMenu();
             expect(window.matchMedia).toHaveBeenCalledWith('(min-width: 768px)');
 
             act(() => { listener({ matches: false }); });
@@ -165,10 +163,10 @@ describe('MobileNav', () => {
         }
     });
 
-    it('restores the previous body overflow and clears the menu-open flag on close', () => {
+    it('restores the previous body overflow and clears the menu-open flag on close', async () => {
         document.body.style.overflow = 'scroll';
         render(<MobileNav />);
-        fireEvent.click(screen.getByRole('button', { name: 'Hamburger Menu' }));
+        await openMenu();
         expect(document.body.style.overflow).toBe('hidden');
         expect(document.documentElement.dataset.menuOpen).toBe('true');
         fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
@@ -177,12 +175,16 @@ describe('MobileNav', () => {
         document.body.style.overflow = '';
     });
 
-    it('opens with reduced motion and still renders every link and control', () => {
-        mockReduce = true;
-        render(<MobileNav />);
-        fireEvent.click(screen.getByRole('button', { name: 'Hamburger Menu' }));
-        expect(screen.getByRole('dialog', { name: 'Site menu' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'About' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Theme' })).toBeTruthy();
+    it('opens with reduced motion and still renders every link and control', async () => {
+        const original = window.matchMedia;
+        window.matchMedia = (query) => ({ matches: query.includes('reduce'), addEventListener() {}, removeEventListener() {} });
+        try {
+            render(<MobileNav />);
+            await openMenu();
+            expect(screen.getByRole('link', { name: 'About' })).toBeTruthy();
+            expect(screen.getByRole('button', { name: 'Theme' })).toBeTruthy();
+        } finally {
+            window.matchMedia = original;
+        }
     });
 });

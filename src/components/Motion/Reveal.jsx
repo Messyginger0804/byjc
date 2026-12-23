@@ -1,11 +1,6 @@
-'use client';
-
-import { m } from 'motion/react';
-
-export const EASE_OUT = [0.22, 1, 0.36, 1];
-
 /**
- * Below-the-fold scroll reveal (opacity + rise + blur -> sharp), once.
+ * Below-the-fold scroll reveal (opacity + rise + blur -> sharp), once. Plain markup: the CSS is under "Entrances" in
+ * globals.css, and features.js marks the element when it scrolls into view.
  * Do NOT use on the LCP element / above-the-fold hero text (use the CSS `.reveal-up` classes).
  *
  * @param {object} props
@@ -15,20 +10,20 @@ export const EASE_OUT = [0.22, 1, 0.36, 1];
  * @param {string} [props.className]
  * @param {React.ReactNode} props.children
  */
-export default function Reveal({ as = 'div', delay = 0, y = 24, className, children, ...rest }) {
-  const Tag = m[as] || m.div;
+export default function Reveal({ as: Tag = 'div', delay = 0, y = 24, className, style, children, ...rest }) {
   return (
-    <Tag
-      className={className}
-      data-motion-hidden=""
-      initial={{ opacity: 0, y, filter: 'blur(6px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'none' }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.7, ease: EASE_OUT, delay }}
-      {...rest}
-    >
+    <Tag className={className} data-reveal="" style={entranceStyle({ delay, y }, style)} {...rest}>
       {children}
     </Tag>
   );
 }
 
+/** Only what differs from the defaults in globals.css, to keep the documents small. */
+export function entranceStyle({ delay = 0, y = 24 }, style) {
+  if (!delay && y === 24) return style;
+  return {
+    ...(y !== 24 && { '--reveal-y': `${y}px` }),
+    ...(delay && { animationDelay: `${delay}s` }),
+    ...style,
+  };
+}

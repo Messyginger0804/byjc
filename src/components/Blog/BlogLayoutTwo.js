@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import ImageWithRetry from '@/components/UI/ImageWithRetry';
 import React from 'react'
-import { format } from 'date-fns'
+import { formatPaddedDate } from '@/lib/formatDate'
 import { getBlogCardData } from './getBlogCardData'
 
 function BlogLayoutTwo({ blog }) {
@@ -29,7 +29,7 @@ function BlogLayoutTwo({ blog }) {
                     </Link>
                 </h2>
                 <time className="card-meta mt-2 font-mono-jb text-xs uppercase tracking-[0.15em] text-muted">
-                    {format(new Date(publishedAt), "MMM dd, yyyy")}
+                    {formatPaddedDate(publishedAt)}
                 </time>
             </div>
         </div>

@@ -1,0 +1,160 @@
+{
+  "note": "The build before any optimization, plus 3%. Upper limits only: each area adds its own tighter file. \"/\" has no window here because a build without a database may give its empty fallback a short one.",
+  "firstLoadJs": {
+    "/": {
+      "gzip": 201767
+    },
+    "/about": {
+      "gzip": 199066
+    },
+    "/admin/comments": {
+      "gzip": 206139
+    },
+    "/admin/jokes": {
+      "gzip": 203808
+    },
+    "/admin/login": {
+      "gzip": 200111
+    },
+    "/blogs": {
+      "gzip": 200384
+    },
+    "/blogs/[slug]": {
+      "gzip": 208368
+    },
+    "/categories/[slug]": {
+      "gzip": 199741
+    },
+    "/contact": {
+      "gzip": 213468
+    },
+    "/jokes": {
+      "gzip": 202611
+    },
+    "/portfolio": {
+      "gzip": 205380
+    },
+    "/privacy-policy": {
+      "gzip": 199066
+    },
+    "/resume": {
+      "gzip": 199066
+    }
+  },
+  "lazyChunks": {
+    "maxBytes": {
+      "gzip": 253585
+    }
+  },
+  "routes": {
+    "/": {
+      "mode": "static"
+    },
+    "/about": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/admin/comments": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/admin/jokes": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/admin/login": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/blogs/[slug]": {
+      "mode": "ssg"
+    },
+    "/contact": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/jokes": {
+      "mode": "static",
+      "minRevalidateSeconds": 300
+    },
+    "/manifest.webmanifest": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/opengraph-image": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/portfolio": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/privacy-policy": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/resume": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    },
+    "/robots.txt": {
+      "mode": "static",
+      "minRevalidateSeconds": 31536000
+    }
+  },
+  "html": {
+    "/": {
+      "raw": 328785
+    },
+    "/_not-found": {
+      "raw": 75434
+    },
+    "/about": {
+      "raw": 135270
+    },
+    "/admin/comments": {
+      "raw": 73419
+    },
+    "/admin/jokes": {
+      "raw": 76212
+    },
+    "/admin/login": {
+      "raw": 73901
+    },
+    "/contact": {
+      "raw": 96052
+    },
+    "/jokes": {
+      "raw": 76037
+    },
+    "/portfolio": {
+      "raw": 605521
+    },
+    "/privacy-policy": {
+      "raw": 83751
+    },
+    "/resume": {
+      "raw": 78270
+    }
+  },
+  "css": {
+    "maxTotalBytes": {
+      "raw": 178960
+    }
+  },
+  "fonts": {
+    "maxTotalBytes": 89841
+  },
+  "files": [
+    {
+      "name": "public",
+      "dir": "public",
+      "maxFileBytes": 7171202,
+      "maxTotalBytes": 28128770
+    }
+  ],
+  "tracedPublic": {
+    "maxFiles": 70,
+    "maxBytes": 28128770
+  }
+}

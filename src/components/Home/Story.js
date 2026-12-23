@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
 import famImage from "../../../public/about-images/ma-and-fam.jpg";
-import serviceImage from "../../../public/about-images/serviceCollege.png";
+import serviceImage from "@/assets/images/serviceCollege.webp";
 import { SectionIntro, sectionShell, textLink } from "./styles";
 
 // Facts drawn from src/data/about.js and src/data/resumeData.js, except the

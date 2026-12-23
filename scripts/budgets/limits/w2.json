@@ -1,0 +1,10 @@
+{
+  "note": "Lists of published posts are stored copies, never rendered per request. Their window is not in the build manifests; e2e/caching.spec.js checks it, and the HTML size of /blogs and /categories/all, on the running server.",
+  "routes": {
+    "/": { "mode": "static" },
+    "/blogs": { "mode": "ssg" },
+    "/categories/[slug]": { "mode": "ssg" },
+    "/feed.xml": { "mode": "ssg" },
+    "/sitemap.xml": { "mode": "ssg" }
+  }
+}

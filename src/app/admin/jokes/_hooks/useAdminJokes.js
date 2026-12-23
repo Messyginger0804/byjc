@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     EMPTY_JOKE_FORM,
@@ -11,6 +11,7 @@ import {
     moveInDraft,
     top10SavedMessage,
     jsonHeaders,
+    fetchAllJokes,
 } from './jokeHelpers';
 
 export function useAdminJokes() {
@@ -23,7 +24,11 @@ export function useAdminJokes() {
     const [isSavingTop10, setIsSavingTop10] = useState(false);
     const [top10Message, setTop10Message] = useState('');
 
+    // Saving replaces the whole ranking, so nothing is staged until the saved one is known.
+    const rankingLoaded = useRef(false);
+
     const syncTop10FromRows = useCallback((rows) => {
+        rankingLoaded.current = true;
         const savedIds = getSavedTop10Ids(rows);
 
         setSavedTop10Ids(savedIds);
@@ -33,30 +38,26 @@ export function useAdminJokes() {
         });
     }, []);
 
+    // Only the newest load may change the list: a slow one must not replace later results. The ranking comes from
+    // full loads only (search results hold some of the ranked jokes), so a search does not discard one.
+    const latestLoad = useRef(0);
+    const latestFullLoad = useRef(0);
+
     const fetchJokes = useCallback(async (search = '') => {
-        const url = search ? `/api/jokes?search=${encodeURIComponent(search)}` : '/api/jokes';
-        const res = await fetch(url);
-        if (res.status === 401) { router.push('/admin/login'); return; }
-        if (res.ok) {
-            const rows = await res.json();
-            setJokes(rows);
-            syncTop10FromRows(rows);
-        }
+        const load = ++latestLoad.current;
+        const fullLoad = search ? null : ++latestFullLoad.current;
+        const { status, rows } = await fetchAllJokes(search);
+        if (rows && fullLoad === latestFullLoad.current) syncTop10FromRows(rows);
+        if (load !== latestLoad.current) return;
+        if (status === 401) { router.push('/admin/login'); return; }
+        if (!rows) return;
+        setJokes(rows);
     }, [router, syncTop10FromRows]);
 
     useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            const res = await fetch('/api/jokes');
-            if (res.status === 401) { router.push('/admin/login'); return; }
-            if (res.ok && !cancelled) {
-                const rows = await res.json();
-                setJokes(rows);
-                syncTop10FromRows(rows);
-            }
-        })();
-        return () => { cancelled = true; };
-    }, [router, syncTop10FromRows]);
+        (async () => { await fetchJokes(); })();
+        return () => { latestLoad.current += 1; };
+    }, [fetchJokes]);
 
     useEffect(() => {
         const timer = setTimeout(() => setDebouncedSearch(searchTerm), 300);
@@ -81,6 +82,10 @@ export function useAdminJokes() {
     }
 
     function addToTop10Draft(jokeId) {
+        if (!rankingLoaded.current) {
+            setTop10Message('The saved top 10 has not loaded yet. Clear the search or reload the page.');
+            return;
+        }
         setTop10Message('');
         setDraftTop10Ids((current) => addToDraft(current, jokeId));
     }

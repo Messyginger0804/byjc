@@ -1,6 +1,7 @@
 import Link from "next/link";
 import HeroCanvas from "@/components/Three/HeroCanvas";
 import { Magnetic } from "@/components/Motion";
+import cutout from "../../../public/assets/home/jc-cutout.webp";
 import siteMetadata from "@/utils/metaData";
 import { focusRing, ghostCta, primaryCta } from "./styles";
 
@@ -12,7 +13,7 @@ export default function Hero() {
         <section className="home-hero relative isolate overflow-hidden md:flex md:min-h-[calc(100svh-5rem)] md:items-center">
             <div className="relative h-[28svh] min-h-[12rem] max-h-[20rem] w-full opacity-85 md:absolute md:inset-y-0 md:-right-[2vw] md:h-auto md:max-h-none md:min-h-0 md:w-[70%] md:opacity-100">
                 {/* Wide canvas, orb offset to the right half inside it, so particles/glow fade out softly instead of being clipped at a hard edge. */}
-                <HeroCanvas photo={{ src: "/assets/home/jc-cutout.webp", alt: "Photo of JC Ashley" }} className="md:[--hero-fade:38%] md:[--orb-offset:0.2]" />
+                <HeroCanvas photo={{ src: cutout, alt: "Photo of JC Ashley" }} className="md:[--hero-fade:38%] md:[--orb-offset:0.2]" />
             </div>
             <div className="container-page relative z-10 pb-16 pt-8 md:py-24">
                 <div className="max-w-3xl">

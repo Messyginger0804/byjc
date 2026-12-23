@@ -1,0 +1,59 @@
+{
+  "extraPaths": ["/api/jokes/deck/1"],
+  "rows": [
+    {
+      "pattern": "^/(about|contact|jokes|portfolio)?$",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "provisional": false,
+      "note": "Prerendered pages; this header seen in production."
+    },
+    {
+      "pattern": "^/blogs/[^/]+$",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "provisional": false,
+      "note": "Post pages; this header seen in production."
+    },
+    {
+      "pattern": "^/privacy-policy$",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "provisional": true,
+      "note": "Prerendered page; its header has not been read in production."
+    },
+    {
+      "pattern": "^/(blogs|categories/[^/]+)$",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "provisional": true,
+      "note": "Holds once the list pages are cached; until then they send no-store."
+    },
+    {
+      "pattern": "^/sitemap\\.xml$",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "provisional": true,
+      "note": "Header seen in production, but every request misses until the sitemap is cached."
+    },
+    {
+      "pattern": "^/feed\\.xml$",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "provisional": true,
+      "note": "Holds once the feed is a cached route without its own Cache-Control; until then Vercel sends \"public\"."
+    },
+    {
+      "pattern": "^/api/jokes/deck/1$",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "provisional": true,
+      "note": "Cached route; its header has not been read in production."
+    },
+    {
+      "pattern": "^/(blog-images|about-images|assets/(home|mes|brands|recommendations))/",
+      "cacheControl": "public, max-age=86400, stale-while-revalidate=604800",
+      "provisional": true,
+      "note": "Set in next.config.js; not read in production yet. Requested only once a path is listed in extraPaths."
+    },
+    {
+      "pattern": "^/(assets/resume\\.pdf|api/resume/download)$",
+      "cacheControl": "public, max-age=3600",
+      "provisional": true,
+      "note": "Static file and prerendered route with a header rule in next.config.js. Requested only once a path is listed in extraPaths."
+    }
+  ]
+}

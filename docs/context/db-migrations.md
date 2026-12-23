@@ -19,7 +19,7 @@
 - Migrations are applied by running that script; nothing in `package.json` or the `Dockerfile` runs them on build or start (`build` is `next build`, the production stage runs `node server.js`). `README.md` "Deployment Notes" says to migrate before promoting a deployment that has new migrations.
 - `npm run db:migrate:prod` runs the same script after `scripts/with-prod-db.js`, which copies `PROD_DATABASE_URL` (from `.env.local`) into `DATABASE_URL` and `POSTGRES_URL` and throws if it is unset.
 - Take a database backup before any deliberate migration of a deployed database, treat every deployed environment as holding real data, and never run migrations, seed scripts or destructive one-off scripts against one as a test; use the local database.
-- CI (`.github/workflows/ci.yml`, job `migrations`) applies all migrations to a disposable PostgreSQL 16, then runs `scripts/verify-legacy-migration.mjs` against a second empty database. Unit tests and the build are a separate job (`test`).
+- CI (`.github/workflows/ci.yml`, job `browser-smoke`) applies all migrations to a disposable PostgreSQL 17, then runs `scripts/verify-legacy-migration.mjs` against a second database, `legacy_replay`. Unit tests and the build are a separate job (`test`).
 
 ## Journal ordering rule
 Each new migration's journal `when` must be strictly greater than the previous entry's (maintainer note). The journal's `0001_add_updated_at_trigger` entry has an earlier `when` than `0000_friendly_jack_flag`, so file order alone is not a safe guide: read the last entry of `db/migrations/meta/_journal.json` and exceed its `when`.

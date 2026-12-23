@@ -1,0 +1,63 @@
+# Reads the live site: GET requests only, no secrets, no installed packages (scripts/after-deploy.mjs).
+# See docs/context/perf-gates.md, also for how to remove the daily query.
+name: After deploy
+
+on:
+  # Vercel reports each deployment to GitHub; the payload is checked by the job condition.
+  deployment_status:
+  # Daily query. GitHub runs schedules from the default branch only.
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to run
+        type: choice
+        options: [keepalive, warm]
+        default: keepalive
+
+permissions:
+  contents: read
+
+jobs:
+  # Fills the page cache that a deployment leaves empty, and fails if pages are not cached.
+  warm:
+    if: >-
+      (github.event_name == 'deployment_status' &&
+      github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment.environment, 'Production')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.task == 'warm')
+    # On the job, and keyed on environment and state, so that a preview's status can never cancel this.
+    concurrency:
+      group: after-deploy-${{ github.event.deployment.environment }}-${{ github.event.deployment_status.state }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Request every page twice
+        run: node scripts/after-deploy.mjs warm
+
+  # A Supabase project on the Free plan can be paused when almost nothing queries it.
+  keepalive:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.task == 'keepalive')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Run one database query
+        run: node scripts/after-deploy.mjs keepalive

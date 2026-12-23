@@ -1,0 +1,8 @@
+{
+  "note": "Content markup. Icons come from one sprite, so no page carries their shapes. / is held to 230,000 B, tighter than its size plus 3%; /portfolio is its size plus 3%. No file under src imports react-icons or date-fns.",
+  "html": {
+    "/": { "raw": 230000 },
+    "/portfolio": { "raw": 324676 }
+  },
+  "forbiddenImports": ["react-icons", "date-fns"]
+}

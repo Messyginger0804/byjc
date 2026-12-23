@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
+import { formatPaddedDate } from "@/lib/formatDate";
 import ImageWithRetry from "@/components/UI/ImageWithRetry";
 import { Stagger, StaggerItem } from "@/components/Motion";
 import { getBlogImage, getPrimaryBlogTag } from "@/lib/blogPresentation";
@@ -14,7 +14,7 @@ function PostDate({ post, className = "" }) {
     const d = post.published_at || post.publishedAt;
     return (
         <time dateTime={new Date(d).toISOString()} className={`card-meta font-mono-jb text-xs uppercase tracking-[0.15em] text-muted ${className}`}>
-            {format(new Date(d), "MMM dd, yyyy")}
+            {formatPaddedDate(d)}
         </time>
     );
 }

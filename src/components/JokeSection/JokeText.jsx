@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, m } from 'motion/react';
+import styles from './joke.module.css';
 
 export default function JokeText({ currentJoke, setupText, showPunchline, punchlineText }) {
   if (!currentJoke) {
@@ -13,23 +13,14 @@ export default function JokeText({ currentJoke, setupText, showPunchline, punchl
         {setupText}
       </p>
 
-      <AnimatePresence>
-        {showPunchline && (
-          <m.div
-            key="punchline"
-            className="space-y-6"
-            style={{ perspective: 800 }}
-            initial={{ opacity: 0, rotateX: -80, y: 12 }}
-            animate={{ opacity: 1, rotateX: 0, y: 0 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-          >
-            <div className="mx-auto h-px w-24 bg-signal opacity-60" />
-            <p aria-hidden="true" className="font-display text-xl font-medium italic leading-relaxed tracking-tight text-accent dark:text-amber md:text-3xl">
-              {punchlineText}
-            </p>
-          </m.div>
-        )}
-      </AnimatePresence>
+      {showPunchline && (
+        <div className={`space-y-6 ${styles.punchline}`} style={{ perspective: 800 }}>
+          <div className="mx-auto h-px w-24 bg-signal opacity-60" />
+          <p aria-hidden="true" className="font-display text-xl font-medium italic leading-relaxed tracking-tight text-accent dark:text-amber md:text-3xl">
+            {punchlineText}
+          </p>
+        </div>
+      )}
     </>
   );
 }

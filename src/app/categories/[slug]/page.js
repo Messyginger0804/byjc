@@ -4,18 +4,20 @@ import { slug } from "github-slugger";
 import { DEFAULT_BLOG_TAG } from "@/lib/blogPresentation";
 import siteMetadata from "@/utils/metaData";
 import { notFound } from "next/navigation";
-import { unstable_cache } from "next/cache";
-import { getPublishedBlogs } from "@/lib/queries/blogs";
-import { BLOG_CACHE_TAG } from "@/lib/revalidateBlogs";
+import { listVisible } from "@/lib/publishedPosts";
+import { applyWindow, NOT_FOUND_WINDOW_SECONDS } from "@/lib/publishWindow";
 import JsonLd from "@/components/JsonLd";
 import { Reveal } from "@/components/Motion";
 
-// PostgreSQL is a runtime dependency; do not require it while building an image.
-// force-dynamic ignores route-level `revalidate`, so the list is cached explicitly (lazily, at request time)
-// for 60 seconds and refreshed on demand through the shared blogs tag (src/lib/revalidateBlogs.js).
-export const dynamic = 'force-dynamic';
+// Rendered on the first request and stored until a blog write purges it, the next scheduled post is due, or a day has
+// passed (MAX_WINDOW_SECONDS). No params are prerendered, because `next build` has no database.
+export const revalidate = 86400;
 
-const getCachedBlogs = unstable_cache(() => getPublishedBlogs(500), ['categories-list'], { revalidate: 60, tags: [BLOG_CACHE_TAG] });
+export async function generateStaticParams() {
+    return [];
+}
+
+const loadPosts = () => listVisible(Date.now(), 500);
 
 export async function generateMetadata({ params }) {
     const { slug: categorySlug } = await params;
@@ -53,7 +55,7 @@ export async function generateMetadata({ params }) {
 
 export default async function CategoryPage({ params }) {
     const { slug: categorySlug } = await params;
-    const allBlogs = await getCachedBlogs();
+    const { posts: allBlogs, window } = await loadPosts();
 
     const allCategories = ["all"];
     const filteredBlogs = allBlogs.filter((blog) => {
@@ -69,7 +71,11 @@ export default async function CategoryPage({ params }) {
     });
 
     // "Unknown" means no published post carries the category; "all" always exists, even before the first post.
-    if (categorySlug !== "all" && !allCategories.includes(categorySlug)) notFound();
+    if (categorySlug !== "all" && !allCategories.includes(categorySlug)) {
+        await applyWindow(Math.min(window, NOT_FOUND_WINDOW_SECONDS));
+        notFound();
+    }
+    await applyWindow(window);
 
     return (
         <div className="pb-24">

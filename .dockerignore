@@ -1,18 +1,21 @@
-node_modules
-.next
-.contentlayer
-.git
-.env*
-*.md
-memory-bank/
-.github/
-.husky/
-.lighthouseci/
-coverage/
-docs/
-.vscode
-.idea
-scripts/
-Dockerfile
-docker-compose*.yml
-.dockerignore
+# An allowlist: only what the image build reads. Everything else in the checkout (env files, worktrees, build
+# output, tool folders) stays out, also when it is new.
+*
+!package.json
+!package-lock.json
+!next.config.js
+!postcss.config.js
+!jsconfig.json
+!src
+!public
+!db
+# Local database exports (see .gitignore) may hold production data.
+db/backup-*.sql
+db/*.dump
+db/*.backup
+**/.env*
+**/node_modules
+**/.next
+**/.DS_Store
+**/*.test.js
+**/*.test.jsx

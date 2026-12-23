@@ -43,7 +43,10 @@ export async function GET(request) {
             .limit(limit + 1)
             .offset(offset);
 
-        return NextResponse.json({ data: rows.slice(0, limit), hasMore: rows.length > limit });
+        return NextResponse.json(
+            { data: rows.slice(0, limit), hasMore: rows.length > limit },
+            { headers: { 'Cache-Control': 'private, no-store' } }
+        );
     } catch (err) {
         console.error('[API] Admin comments GET error:', err);
         return NextResponse.json({ error: 'Failed to fetch comments' }, { status: 500 });

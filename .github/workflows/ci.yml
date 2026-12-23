@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its run. Each commit on main has its own group, so it is never
+# cancelled, and never dropped while pending (a group keeps only one pending run).
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -40,55 +42,29 @@ jobs:
       - name: API, component, and accessibility tests with coverage
         run: npm run test:coverage
 
+      # Keyed on the lockfile, not the commit: a key is written once and then reused.
+      - name: Cache the Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache/turbopack
+          key: next-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
       - name: Build
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
 
-  migrations:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16.6-alpine
-        env:
-          POSTGRES_USER: byjc
-          POSTGRES_HOST_AUTH_METHOD: trust
-          POSTGRES_DB: byjc
-        options: >-
-          --health-cmd "pg_isready -U byjc -d byjc"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup Node.js 26
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Apply canonical migrations to disposable PostgreSQL
-        run: npm run db:migrate
-        env:
-          DATABASE_URL: postgresql://byjc@127.0.0.1:5432/byjc
-      - name: Replay legacy-shaped data through the migrations
-        run: |
-          psql "postgresql://byjc@127.0.0.1:5432/byjc" -c 'CREATE DATABASE legacy_replay'
-          node scripts/verify-legacy-migration.mjs
-        env:
-          DATABASE_URL: postgresql://byjc@127.0.0.1:5432/legacy_replay
+      # Every file in scripts/budgets/limits/, on the build above (scripts/budgets/README.md).
+      - name: Check size, render mode and import budgets
+        run: node scripts/budgets/run.mjs
 
+  # Migrations and browser tests share one job: one install and one Postgres.
   browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16.6-alpine
+        image: postgres:17.6-alpine
         env:
           POSTGRES_USER: byjc
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -113,10 +89,41 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # For browser specs that count SQL statements: without the module they skip the count and still pass. A
+      # service container takes no command, so the setting is written to the server and the container restarted;
+      # the last line fails the run if it did not load.
+      - name: Load pg_stat_statements
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
+          docker restart "$POSTGRES_CONTAINER"
+          timeout 60 sh -c 'until pg_isready -q -d "$DATABASE_URL"; do sleep 1; done'
+          psql "$DATABASE_URL" -tAc 'SHOW shared_preload_libraries' | grep -qx pg_stat_statements
+      - name: Apply canonical migrations to disposable PostgreSQL
+        run: npm run db:migrate
+      - name: Replay legacy-shaped data through the migrations
+        run: |
+          psql "postgresql://byjc@127.0.0.1:5432/byjc" -c 'CREATE DATABASE legacy_replay'
+          node scripts/verify-legacy-migration.mjs
+        env:
+          DATABASE_URL: postgresql://byjc@127.0.0.1:5432/legacy_replay
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      # Skips the download when the browser was restored; the system packages are still installed.
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Apply migrations
-        run: npm run db:migrate
+      - name: Cache the Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache/turbopack
+          key: next-browser-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
       - name: Seed browser-test data
         run: node e2e/fixtures/seed.mjs
       - name: Run browser tests

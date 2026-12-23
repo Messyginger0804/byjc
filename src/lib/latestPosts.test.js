@@ -1,44 +1,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const getPublishedBlogs = vi.fn();
+const listVisible = vi.fn();
+const applyWindow = vi.fn();
 const log = vi.fn();
 
-vi.mock('next/cache', () => ({ unstable_cache: (fn) => fn }));
-vi.mock('@/lib/queries/blogs', () => ({ getPublishedBlogs: (...a) => getPublishedBlogs(...a) }));
+vi.mock('@/lib/publishedPosts', () => ({ listVisible: (...a) => listVisible(...a) }));
+vi.mock('@/lib/publishWindow', () => ({ applyWindow: (...a) => applyWindow(...a) }));
 vi.mock('@/lib/logger', () => ({ log: (...a) => log(...a) }));
 
 const { loadLatestPosts } = await import('./latestPosts.js');
 
 describe('loadLatestPosts', () => {
     beforeEach(() => {
-        getPublishedBlogs.mockReset();
+        listVisible.mockReset();
+        applyWindow.mockReset();
         log.mockReset();
     });
-
-    it('returns the newest posts, capped at the requested count', async () => {
-        getPublishedBlogs.mockResolvedValue([{ slug: 'a' }, { slug: 'b' }, { slug: 'c' }, { slug: 'd' }, { slug: 'e' }]);
-        const posts = await loadLatestPosts(4);
-        expect(posts.map((p) => p.slug)).toEqual(['a', 'b', 'c', 'd']);
-    });
-
     afterEach(() => vi.unstubAllEnvs());
 
-    it('build phase: fails soft, resolving to [] and logging when the database query rejects', async () => {
+    it('returns the newest posts, capped at the requested count, and keeps the page until the next publish time', async () => {
+        listVisible.mockResolvedValue({ posts: [{ slug: 'a' }, { slug: 'b' }, { slug: 'c' }, { slug: 'd' }, { slug: 'e' }], window: 42 });
+        const posts = await loadLatestPosts(4);
+        expect(posts.map((p) => p.slug)).toEqual(['a', 'b', 'c', 'd']);
+        expect(listVisible).toHaveBeenCalledWith(expect.any(Number), 8);
+        expect(applyWindow.mock.calls).toEqual([[42]]);
+    });
+
+    it('build phase: fails soft, resolving to [], and has the page without posts renewed by the first visit', async () => {
         vi.stubEnv('NEXT_PHASE', 'phase-production-build');
-        getPublishedBlogs.mockRejectedValue(new Error('connection refused'));
+        listVisible.mockRejectedValue(new Error('connection refused'));
         await expect(loadLatestPosts()).resolves.toEqual([]);
         expect(log).toHaveBeenCalledWith('warn', 'home.latest_posts.failed', expect.objectContaining({ error: expect.any(Error) }));
+        expect(applyWindow.mock.calls).toEqual([[1]]);
     });
 
     it('runtime: rethrows so ISR keeps the last good page, without caching an empty result', async () => {
         vi.stubEnv('NEXT_PHASE', 'phase-production-server');
-        getPublishedBlogs.mockRejectedValue(new Error('connection refused'));
+        listVisible.mockRejectedValue(new Error('connection refused'));
         await expect(loadLatestPosts()).rejects.toThrow('connection refused');
         expect(log).not.toHaveBeenCalled();
-    });
-
-    it('fails soft on an unexpected (non-array) result', async () => {
-        getPublishedBlogs.mockResolvedValue(undefined);
-        await expect(loadLatestPosts()).resolves.toEqual([]);
+        expect(applyWindow).not.toHaveBeenCalled();
     });
 });

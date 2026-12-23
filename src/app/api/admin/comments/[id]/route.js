@@ -4,6 +4,10 @@ import { comments } from '../../../../../../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { requireAdminSession } from '@/lib/adminAuth';
 import { errorResponse } from '@/lib/apiRequest';
+import { purgeComments } from '@/lib/commentCache';
+
+// Seconds. Room for the second purge of purgeComments, which runs after the response.
+export const maxDuration = 30;
 
 export async function DELETE(request, { params }) {
     try {
@@ -18,11 +22,12 @@ export async function DELETE(request, { params }) {
 
         const deleted = await db.delete(comments)
             .where(eq(comments.id, commentId))
-            .returning({ id: comments.id });
+            .returning({ id: comments.id, blog_id: comments.blog_id });
 
         if (!deleted.length) {
             return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
         }
+        purgeComments(deleted[0].blog_id);
         return NextResponse.json({ success: true });
     } catch (err) {
         console.error('[API] Admin comment DELETE error:', err);

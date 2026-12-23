@@ -1,17 +1,37 @@
 'use client';
 
-import Link from 'next/link';
+import { useLayoutEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import SiteLink from '@/components/Navigation/SiteLink';
 import { normalizePathname } from '@/lib/routePath';
-import { m } from 'motion/react';
 import { navItems, externalNavItem, isActivePath } from './navItems';
 
 /**
- * Desktop pill links with a shared-layout active indicator (layoutId).
+ * Desktop pill links. The pill is part of the active link, so it is in the server HTML; when another link becomes
+ * active it slides there from the place and width of the previous one.
  * @param {{ baseUrl?: string }} props
  */
 export default function NavLinks({ baseUrl = '' }) {
   const pathname = normalizePathname(usePathname());
+  const pillRef = useRef(null);
+  const previous = useRef(null);
+
+  useLayoutEffect(() => {
+    const pill = pillRef.current;
+    const from = previous.current;
+    const item = pill?.closest('li');
+    const to = item && { left: item.offsetLeft, width: item.offsetWidth };
+    previous.current = to ?? null;
+    if (!from || !to || from.left === to.left) return;
+    if (!pill.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    pill.animate(
+      [
+        { transform: `translateX(${from.left - to.left}px)`, width: `${from.width}px` },
+        { transform: 'none', width: `${to.width}px` },
+      ],
+      { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+  }, [pathname]);
 
   return (
     <ul className="flex items-center gap-0.5">
@@ -19,7 +39,7 @@ export default function NavLinks({ baseUrl = '' }) {
         const active = isActivePath(pathname, path);
         return (
           <li key={path}>
-            <Link
+            <SiteLink
               href={`${baseUrl}${path}`}
               aria-current={active ? 'page' : undefined}
               className={`relative isolate block rounded-full px-4 py-2 text-sm font-medium transition-colors duration-300 active:scale-95 ${
@@ -29,15 +49,14 @@ export default function NavLinks({ baseUrl = '' }) {
               }`}
             >
               {active && (
-                <m.span
-                  layoutId="nav-pill"
+                <span
+                  ref={pillRef}
                   aria-hidden="true"
                   className="absolute inset-0 -z-10 rounded-full bg-ink shadow-[0_6px_20px_-6px_rgba(53,104,189,0.6)] dark:bg-white/15 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12)]"
-                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                 />
               )}
               {label}
-            </Link>
+            </SiteLink>
           </li>
         );
       })}

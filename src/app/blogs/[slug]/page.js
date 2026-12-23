@@ -1,15 +1,18 @@
-// Short enough that a scheduled post is not stuck behind a cached 404 for long: a
-// pre-publish visit caches notFound(), and nothing writes when `published_at` passes
-// (API writes also revalidate this path explicitly), so the page self-heals within
-// this window. App Router cannot vary `revalidate` per request.
-export const revalidate = 300;
+// A day, the longest a copy is kept (MAX_WINDOW_SECONDS); Next.js needs a literal here. Every render shortens it to
+// what its answer allows, see loadPost.
+export const revalidate = 86400;
 
 import { cache } from "react";
 import BlogDetails from "@/components/Blog/BlogDetails";
 import RenderMdx from "@/components/Blog/RenderMdx";
 import Tag from "@/components/Elements/Tag";
 import siteMetadata from "@/utils/metaData";
-import { getPublishedBlogBySlug } from "@/lib/queries/blogs";
+import { applyWindow } from "@/lib/publishWindow";
+import { getPostContent, resolvePost } from "@/lib/publishedPosts";
+import { getPageComments } from "@/lib/commentCache";
+import { renderedMarkdown } from "@/lib/renderedMarkdown";
+import { log } from "@/lib/logger";
+import ogImages from "@/data/ogImages.json";
 import { slug } from "github-slugger";
 import ImageWithRetry from "@/components/UI/ImageWithRetry";
 import CommentsSection from "@/components/Comments/CommentsSection";
@@ -22,31 +25,54 @@ import JsonLd from "@/components/JsonLd";
 import ParallaxMedia from "@/components/Blog/ParallaxMedia";
 import ScrollProgress from "@/components/Motion/ScrollProgress";
 
-// Opts the route into ISR: pages are rendered on first request and cached for
-// `revalidate` seconds. Returning no params avoids touching the database at build time.
+// How long a page is kept that could not be completed: it is worth another try soon.
+const RETRY_SECONDS = 60;
+
+// Opts the route into ISR: pages are rendered on first request and stored. Returning no params avoids touching the
+// database at build time.
 export async function generateStaticParams() {
     return [];
 }
 
-const getBlog = cache(async function getBlog(slugParam) {
-    return getPublishedBlogBySlug(slugParam);
+// The public post, or null. Shared by the page and its metadata, and it sets how long either may be stored: a "not
+// found" for a scheduled post ends when the post is due.
+const loadPost = cache(async function loadPost(slugParam) {
+    const { state, window } = await resolvePost(slugParam, Date.now());
+    if (state !== "live") {
+        await applyWindow(window);
+        return null;
+    }
+    const post = await getPostContent(slugParam);
+    await applyWindow(post ? window : RETRY_SECONDS);
+    return post;
 });
+
+// Without comments the post is still worth showing; the browser then asks for them.
+async function loadComments(blogId) {
+    try {
+        return await getPageComments(blogId);
+    } catch (error) {
+        log("warn", "post.comments.unavailable", { blogId, error });
+        await applyWindow(RETRY_SECONDS);
+        return { comments: null, complete: false };
+    }
+}
 
 function getOgImageUrl(blog) {
     const image = getBlogImage(blog);
-    // A post without its own usable image shares the generated default card.
-    const imageUrl = image === getBlogImage(null) ? DEFAULT_SOCIAL_IMAGE : image;
+    // A post without its own usable image shares the generated default card. Large PNG covers have a small JPEG card.
+    const imageUrl = image === getBlogImage(null) ? DEFAULT_SOCIAL_IMAGE : ogImages[image] ?? image;
     return /^https?:/i.test(imageUrl) ? imageUrl : `${siteMetadata.siteUrl}${imageUrl}`;
 }
 
 export async function generateMetadata({ params }) {
     const { slug: blogSlug } = await params;
-    const blog = await getBlog(blogSlug);
+    const blog = await loadPost(blogSlug);
     if (!blog) return {};
 
     const publishedAt = new Date(blog.published_at).toISOString();
     const modifiedAt = new Date(blog.updated_at || blog.published_at).toISOString();
-    const ogImages = [{ url: getOgImageUrl(blog) }];
+    const images = [{ url: getOgImageUrl(blog) }];
 
     return {
         title: blog.title,
@@ -61,14 +87,14 @@ export async function generateMetadata({ params }) {
             type: "article",
             publishedTime: publishedAt,
             modifiedTime: modifiedAt,
-            images: ogImages,
+            images,
             authors: [blog.author || siteMetadata.author],
         },
         twitter: {
             card: "summary_large_image",
             title: blog.title,
             description: blog.description,
-            images: ogImages,
+            images,
         },
         alternates: {
             canonical: `${siteMetadata.siteUrl}/blogs/${blog.slug}`,
@@ -78,13 +104,14 @@ export async function generateMetadata({ params }) {
 
 export default async function BlogPage({ params }) {
     const { slug: blogSlug } = await params;
-    const blog = await getBlog(blogSlug);
+    const blog = await loadPost(blogSlug);
 
     if (!blog) {
         notFound();
     }
 
-    const toc = computeToc(blog.content);
+    const [content, thread] = await Promise.all([renderedMarkdown(blog.content), loadComments(blog.id)]);
+    const toc = computeToc(content);
     const rt = readingTime(blog.content);
     const image = getBlogImage(blog);
     const primaryTag = getPrimaryBlogTag(blog);
@@ -120,7 +147,7 @@ export default async function BlogPage({ params }) {
                             alt={blog.title}
                             fill
                             className="object-cover object-center"
-                            priority
+                            preload
                             sizes="(min-width: 1280px) 1280px, 100vw"
                             retries={3}
                             retryDelay={1500}
@@ -168,9 +195,9 @@ export default async function BlogPage({ params }) {
                             </ul>
                         </details>
                     </div>
-                    <RenderMdx source={blog.content} />
+                    <RenderMdx content={content} />
                 </div>
-                <CommentsSection slug={blogSlug} />
+                <CommentsSection key={blogSlug} slug={blogSlug} comments={thread.comments} complete={thread.complete} />
             </article>
         </>
     );

@@ -20,12 +20,13 @@ export default defineConfig({
       include: ['src/**/*.{js,jsx,ts,tsx}', 'db/**/*.{js,jsx,ts,tsx}'],
       exclude: ['src/app/**/page.js', 'src/app/**/layout.js', 'src/components/**/svgs/**'],
       thresholds: {
-        // Measured with every source file counted (see `include`), rounded down.
-        // Raise these as tests are added; never lower them to get a pass.
-        lines: 63,
-        functions: 55,
-        statements: 63,
-        branches: 67,
+        // Two whole points below the figures measured with every source file counted (see `include`), so that the
+        // small differences between Node versions do not fail a run. Raise these as tests are added; never lower
+        // them to get a pass.
+        lines: 89,
+        functions: 82,
+        statements: 88,
+        branches: 85,
       },
     },
   },

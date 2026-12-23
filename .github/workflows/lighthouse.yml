@@ -16,14 +16,20 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           cache: npm
+          cache-dependency-path: tools/lighthouse/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      # Only the locked Lighthouse tools: the audit step below holds a secret, so the application's packages are
+      # not installed here, nothing is fetched at run time and no install script runs.
+      - name: Install Lighthouse CI
+        working-directory: tools/lighthouse
+        run: npm ci --ignore-scripts
 
       - name: Resolve target URL
         id: target
@@ -34,7 +40,7 @@ jobs:
         run: |
           # Pull requests audit their own Vercel preview; pushes to main audit production.
           if [ "$IS_PR" != "true" ]; then
-            echo "base=https://byjc.dev" >> "$GITHUB_OUTPUT"
+            echo "base=https://www.byjc.dev" >> "$GITHUB_OUTPUT"
             echo "config=.lighthouserc.json" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -63,6 +69,19 @@ jobs:
           done
           echo "::error::Timed out waiting for the Vercel preview deployment"; exit 1
 
+      # A push may not be live yet, or may have been skipped (scripts/vercel-ignore.sh): this never fails.
+      - name: Wait for the production deployment
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: node scripts/lighthouse-target.mjs wait
+
+      - name: Pick a published post to audit
+        id: post
+        if: github.event_name == 'push'
+        run: node scripts/lighthouse-target.mjs post
+
       - name: Skip notice for fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         run: echo "::notice::Lighthouse skipped - fork PRs cannot receive the Vercel protection bypass secret."
@@ -89,21 +108,27 @@ jobs:
             # No bypass secret: audit only if the preview is publicly reachable, never Vercel's protection page.
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$BASE/" || echo 000)
             if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+              # Dependabot runs get no secret: still fail its pull request if the bumped lhci does not start.
+              tools/lighthouse/node_modules/.bin/lhci --version
               echo "::warning::Preview is protected (HTTP $code) and VERCEL_AUTOMATION_BYPASS_SECRET is not set; skipping Lighthouse audit."
               exit 0
             fi
           fi
           # .lighthouserc.preview.json skips third-party-cookies/inspector-issues: Vercel injects its preview
           # toolbar (vercel.live feedback.js sets a third-party cookie) into previews; production config stays strict.
-          npx lhci autorun --config="$CONFIG" \
-            --collect.url="$BASE/" \
-            --collect.url="$BASE/blogs" \
-            --collect.url="$BASE/portfolio"
+          urls=(--collect.url="$BASE/" --collect.url="$BASE/blogs" --collect.url="$BASE/portfolio")
+          # Set for pushes only: one post on the live site.
+          if [ -n "$POST_PATH" ]; then
+            urls+=(--collect.url="$BASE$POST_PATH")
+          fi
+          tools/lighthouse/node_modules/.bin/lhci autorun --config="$CONFIG" "${urls[@]}"
         env:
           TARGET_BASE: ${{ steps.target.outputs.base }}
           LHCI_CONFIG: ${{ steps.target.outputs.config }}
+          POST_PATH: ${{ steps.post.outputs.path }}
           IS_PR: ${{ github.event_name == 'pull_request' }}
-          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          # Pull request runs only: a push sends no header, so lhci and Chrome do not get the secret.
+          VERCEL_BYPASS: ${{ github.event_name == 'pull_request' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET || '' }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
 
       - name: Check Lighthouse results are safe to publish

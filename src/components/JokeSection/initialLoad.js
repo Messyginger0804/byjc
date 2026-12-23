@@ -22,26 +22,22 @@ export function restoreSetup(cached, ui, setupTimeoutRef, schedule, cancel) {
   ui.setJokeLoaded(true);
 }
 
-// Returns false if the component unmounted before the load finished.
-export async function runInitialLoad({ cached, ui, schedule, cancel, fetchJoke, mountedRef, setupTimeoutRef }) {
+// Waits out the beat, then shows the restored joke or ends the turn. An avatar click claims the turn first.
+// Returns false if the component unmounted during the beat.
+export async function runInitialLoad({ cached, ui, schedule, cancel, turn, finish, mountedRef, setupTimeoutRef }) {
   ui.setAvatarSrc(AVATAR_THINKING);
   ui.setAvatarError(false);
 
   await new Promise((resolve) => schedule(resolve, 2000));
   if (!mountedRef.current) return false;
 
-  if (cached?.punchlineShown) {
-    restoreShown(cached, ui);
-  } else if (cached) {
-    restoreSetup(cached, ui, setupTimeoutRef, schedule, cancel);
-  } else {
-    await fetchJoke(setupTimeoutRef);
-    if (!mountedRef.current) return false;
-    ui.setAvatarSrc(AVATAR_DEFAULT);
-    ui.setJokeLoaded(true);
+  if (!cached) {
+    await finish(turn);
+  } else if (turn.claim()) {
+    if (cached.punchlineShown) restoreShown(cached, ui);
+    else restoreSetup(cached, ui, setupTimeoutRef, schedule, cancel);
+    ui.setIsLoading(false);
+    ui.setThinkingText('');
   }
-
-  ui.setIsLoading(false);
-  ui.setThinkingText('');
   return true;
 }

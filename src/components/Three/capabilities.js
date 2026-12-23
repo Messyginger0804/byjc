@@ -1,5 +1,5 @@
 /**
- * Pure capability gating for the 3D hero. No three/fiber imports here so the
+ * Pure capability gating for the 3D hero. It imports nothing of the renderer, so the
  * module is safe to ship in the initial bundle and trivial to unit test.
  */
 
@@ -8,7 +8,7 @@ export function shouldEnable3D({ reducedMotion = false, saveData = false, webgl 
   return !reducedMotion && !saveData && Boolean(webgl);
 }
 
-/** three r187 needs WebGL2. Probe once and release the context immediately. */
+/** The renderer needs WebGL2. Probe once and release the context immediately. */
 export function detectWebGL() {
   if (typeof document === 'undefined') return false;
   try {
@@ -38,7 +38,7 @@ export function detectEnvironment({ probeWebGL = true } = {}) {
 
 /**
  * Quality knobs per variant and screen class.
- * detail: IcosahedronGeometry subdivision; particles: point count.
+ * detail: extra cuts per edge of the icosahedron (see geometry.js); particles: point count.
  */
 export function getQualityProfile({ variant = 'hero', small = false } = {}) {
   const compact = variant === 'compact';

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { format } from 'date-fns';
+import { formatShortDate } from '@/lib/formatDate';
 
 const PAGE_SIZE = 50;
 
@@ -112,7 +112,7 @@ export default function AdminCommentsPage() {
                             <li key={row.id} className="glass rounded-2xl p-5 shadow-modern">
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-sm">
                                     <span className="font-semibold">{row.name}</span>
-                                    <span className="opacity-60">{format(new Date(row.created_at), 'MMM d, yyyy')}</span>
+                                    <span className="opacity-60">{formatShortDate(row.created_at)}</span>
                                     <span className="opacity-60">on</span>
                                     <Link href={`/blogs/${row.blog_slug}`} className="underline">{row.blog_title}</Link>
                                 </div>

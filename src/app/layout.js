@@ -2,7 +2,6 @@ import { cssFunc } from '@/utils';
 import './globals.css'
 import localFont from 'next/font/local'
 import siteMetadata from '@/utils/metaData';
-import Script from 'next/script';
 import Header from '@/components/Header/Header';
 import Footer from '@/components/Footer/Index';
 import { bannerStuff } from '@/data/utilities';
@@ -13,7 +12,7 @@ import MotionProvider from '@/components/Motion/MotionProvider';
 // Self-hosted variable fonts (latin subset); see src/app/fonts/README.md.
 const manrope = localFont({
   src: './fonts/manrope-latin-wght-normal.woff2',
-  weight: '200 800',
+  weight: '400 800',
   style: 'normal',
   display: "swap",
   variable: "--font-mr",
@@ -76,6 +75,17 @@ export const metadata = {
   },
 };
 
+// Runs while the browser reads the head, before the first paint: the theme, and the class that lets sections wait for
+// their entrance (globals.css, "Entrances"). If the page's code has not started after 4 s, everything is shown.
+const HEAD_SCRIPT = `(function (root) {
+  if ('IntersectionObserver' in window) {
+    root.classList.add('motion');
+    window.__motionTimer = setTimeout(function () { root.classList.remove('motion') }, 4000);
+  }
+  var stored = localStorage.getItem('theme');
+  root.classList.toggle('dark', stored === 'dark' || (stored === null && matchMedia('(prefers-color-scheme: dark)').matches));
+})(document.documentElement)`.replace(/\n\s*/g, ' ');
+
 export default function RootLayout({ children }) {
   return (
     <html
@@ -84,18 +94,9 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
     >
       <head>
-        <noscript>
-          <style>{`[data-motion-hidden]{opacity:1!important;transform:none!important;filter:none!important}`}</style>
-        </noscript>
+        <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
       </head>
       <body className="font-mr min-h-screen bg-paper text-dark dark:bg-ink dark:text-[#e8e9ee]">
-        <Script id="theme-switcher" strategy="beforeInteractive">
-          {`if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    document.documentElement.classList.add('dark')
-  } else {
-    document.documentElement.classList.remove('dark')
-  }`}
-        </Script>
         <div className="atmosphere" aria-hidden="true">
           <div className="atmosphere-blob a" />
           <div className="atmosphere-blob b" />

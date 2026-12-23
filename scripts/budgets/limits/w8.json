@@ -1,0 +1,57 @@
+{
+  "note": "Entrances, menu, dialog and contact form need no library: these three may not come back. First-load JavaScript per route and the total CSS are the measured values plus 3%.",
+  "forbiddenImports": [
+    "motion",
+    "react-toastify",
+    "@emailjs/browser"
+  ],
+  "firstLoadJs": {
+    "/": {
+      "gzip": 161439
+    },
+    "/_not-found": {
+      "gzip": 158765
+    },
+    "/about": {
+      "gzip": 158765
+    },
+    "/admin/comments": {
+      "gzip": 165977
+    },
+    "/admin/jokes": {
+      "gzip": 163728
+    },
+    "/admin/login": {
+      "gzip": 159810
+    },
+    "/blogs": {
+      "gzip": 160084
+    },
+    "/blogs/[slug]": {
+      "gzip": 167997
+    },
+    "/categories/[slug]": {
+      "gzip": 159441
+    },
+    "/contact": {
+      "gzip": 163039
+    },
+    "/jokes": {
+      "gzip": 163989
+    },
+    "/portfolio": {
+      "gzip": 166635
+    },
+    "/privacy-policy": {
+      "gzip": 158765
+    },
+    "/resume": {
+      "gzip": 158765
+    }
+  },
+  "css": {
+    "maxTotalBytes": {
+      "raw": 168285
+    }
+  }
+}

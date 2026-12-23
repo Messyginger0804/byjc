@@ -56,6 +56,7 @@ describe('admin comments GET', () => {
     it('lists every comment newest first, joined to its post, with default paging', async () => {
         const res = await get();
         expect(res.status).toBe(200);
+        expect(res.headers.get('cache-control')).toBe('private, no-store');
         expect(await res.json()).toEqual({ data: [{ id: 2 }, { id: 1 }], hasMore: false });
         expect(state.joins).toBe(1);
         expect(state.on).toEqual({ op: 'eq', left: 'comments.blog_id', right: 'blogs.id' });

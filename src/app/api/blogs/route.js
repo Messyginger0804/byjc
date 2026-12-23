@@ -9,6 +9,9 @@ import { featuredSlotError, uniqueViolationResponse, resolvePublishedAt, normali
 import { runFeaturedSlotTransaction } from '@/lib/blogTransactions';
 import { revalidateBlogPaths } from '@/lib/revalidateBlogs';
 
+// Seconds. Room for the second purge of revalidateBlogPaths, which runs after the response.
+export const maxDuration = 30;
+
 export async function GET(request) {
     try {
         const url = new URL(request.url);
