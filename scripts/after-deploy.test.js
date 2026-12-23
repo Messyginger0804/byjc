@@ -38,11 +38,12 @@ beforeEach(async () => {
     requests.push({ method: req.method, url: req.url, headers: req.headers });
     const route = routes[req.url];
     if (!route) return res.writeHead(404).end();
-    const headers = { 'cache-control': route.cacheControl };
-    if (route.cache) headers['x-vercel-cache'] = route.cache[Math.min(seen, route.cache.length - 1)];
+    const nth = (value) => (Array.isArray(value) ? value[Math.min(seen, value.length - 1)] : value);
+    const headers = { 'cache-control': nth(route.cacheControl) };
+    if (route.cache) headers['x-vercel-cache'] = nth(route.cache);
     if (route.location) headers.location = route.location;
     if (route.hang) return undefined;
-    res.writeHead(route.status, headers);
+    res.writeHead(nth(route.status), headers);
     return res.end(route.body);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -79,24 +80,76 @@ describe('warm', () => {
     }
   });
 
-  // A page rendered on demand can still miss on the request right after the one that rendered it.
-  it('asks again after a pause until the answer comes from the cache', async () => {
-    routes['/blogs'].cache = ['MISS', 'MISS', 'HIT'];
-    expect((await run()).failures).toEqual([]);
-    expect(requestsFor('/blogs')).toBe(3);
-    expect(pauses).toEqual([2000]);
+  const total = () => pauses.reduce((sum, ms) => sum + ms, 0);
+  const never = (path, state = 'MISS') => `${path}: not served from the cache after 6 requests and 60 s of waiting (x-vercel-cache: ${state})`;
+
+  // A page rendered on demand can still miss on the requests sent soon after the one that rendered it.
+  it('passes a page that is cached only after more than 8 s of waiting', async () => {
+    routes['/blogs'].cache = ['MISS'];
+    const pause = async (ms) => {
+      pauses.push(ms);
+      if (total() > 8000) routes['/blogs'].cache = ['HIT'];
+    };
+    expect((await run({ pause })).failures).toEqual([]);
+    expect(pauses).toEqual([5000, 10000]);
+    expect(requestsFor('/blogs')).toBe(4);
   });
 
-  it('fails a page that is never cached, after six requests', async () => {
+  it('fails a page that is never cached, after six requests and 60 s', async () => {
     routes['/blogs'].cache = ['MISS'];
-    expect((await run()).failures).toEqual(['/blogs: not served from the cache after 6 requests (x-vercel-cache: MISS)']);
+    expect((await run()).failures).toEqual([never('/blogs')]);
     expect(requestsFor('/blogs')).toBe(6);
-    expect(pauses).toEqual([2000, 2000, 2000, 2000]);
+    expect(total()).toBeGreaterThanOrEqual(60_000);
+  });
+
+  it('requests every URL twice before the first pause, and the uncached ones share each pause', async () => {
+    routes['/blogs'].cache = ['MISS'];
+    routes['/about'].cache = ['MISS'];
+    let atFirstPause;
+    const pause = async (ms) => {
+      atFirstPause ??= requests.length;
+      pauses.push(ms);
+    };
+    expect((await run({ pause })).failures).toEqual([never('/about'), never('/blogs')]);
+    expect(atFirstPause).toBe(18);
+    expect(pauses).toEqual([5000, 10000, 15000, 30000]);
+    expect(requestsFor('/about')).toBe(6);
+    expect(requestsFor('/blogs')).toBe(6);
+    expect(requests).toHaveLength(26);
+  });
+
+  it('fails a second answer that forbids caching, even if a later one would be a cached page', async () => {
+    Object.assign(routes['/blogs'], { cache: ['MISS', 'MISS', 'HIT'], cacheControl: [PAGE, NO_STORE, PAGE] });
+    expect((await run()).failures).toEqual([`/blogs: Cache-Control "${NO_STORE}" forbids shared caching`]);
+    expect(requestsFor('/blogs')).toBe(2);
+    expect(pauses).toEqual([]);
+  });
+
+  it.each([
+    ['forbids caching', { cacheControl: [PAGE, PAGE, NO_STORE] }, `Cache-Control "${NO_STORE}" forbids shared caching`],
+    ['is an error', { status: [200, 200, 500] }, 'status 500'],
+  ])('fails at once when a later answer %s', async (_name, change, reason) => {
+    Object.assign(routes['/blogs'], { cache: ['MISS', 'MISS', 'MISS'], ...change });
+    expect((await run()).failures).toEqual([`/blogs: ${reason}`]);
+    expect(requestsFor('/blogs')).toBe(3);
+    expect(pauses).toEqual([5000]);
+  });
+
+  it('fails at once when a later request throws', async () => {
+    routes['/blogs'].cache = ['MISS'];
+    let calls = 0;
+    const fetch = async (url, init) => {
+      if (url.pathname === '/blogs' && (calls += 1) === 3) throw new TypeError('fetch failed');
+      return globalThis.fetch(url, init);
+    };
+    expect((await run({ fetch })).failures).toEqual(['/blogs: request failed (TypeError)']);
+    expect(calls).toBe(3);
+    expect(pauses).toEqual([5000]);
   });
 
   it('fails when the answer says nothing about the cache', async () => {
     delete routes['/blogs'].cache;
-    expect((await run()).failures).toEqual(['/blogs: not served from the cache after 6 requests (x-vercel-cache: none)']);
+    expect((await run()).failures).toEqual([never('/blogs', 'none')]);
   });
 
   it('fails when Cache-Control differs from the table', async () => {
@@ -142,7 +195,7 @@ describe('warm', () => {
     routes['/blogs'].cache = ['MISS', 'MISS'];
     expect((await run()).failures).toEqual([
       '/about: redirects to an unreadable URL',
-      '/blogs: not served from the cache after 6 requests (x-vercel-cache: MISS)',
+      never('/blogs'),
     ]);
   });
 
