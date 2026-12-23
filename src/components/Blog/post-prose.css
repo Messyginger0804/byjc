@@ -1,0 +1,16 @@
+/* Typography plugin for the post body only (RenderMdx.js). Loaded with the post route's CSS instead of
+   globals.css so the ~20KB of .prose rules stay out of every other page's blocking stylesheet.
+
+   - @reference pulls in the theme and the `dark` variant without emitting globals.css a second time.
+   - The utilities import has source(none): no file scan here; @source inline emits exactly the three
+     typography classes RenderMdx.js applies. Add a class to RenderMdx.js => add it to this list.
+   - Everything lands in `components` (as before the plugin's rules sit below utilities), so max-w-[68ch]
+     still wins over .prose's max-width, and the unlayered .article-prose overrides in globals.css win
+     over the plugin regardless of stylesheet order. The layer order line repeats Tailwind's so that holds
+     even if this sheet is parsed before globals.css. */
+@layer theme, base, components, utilities;
+
+@reference "../../app/globals.css";
+@import "tailwindcss/utilities" layer(components) source(none);
+@plugin "@tailwindcss/typography";
+@source inline("prose prose-lg dark:prose-invert");
