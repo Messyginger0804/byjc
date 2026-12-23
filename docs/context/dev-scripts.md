@@ -77,6 +77,7 @@ Scripts are run with `node --env-file=.env.local`, so values come from a local `
 - Rate limiting: `TRUSTED_PROXY_PLATFORM` (`cloudflare` or `none`) and `VERCEL`; see "Rate limiting" in `app-architecture.md`. `VERCEL_ENV` is also read; `scripts/vercel-ignore.sh` reads `VERCEL_GIT_PREVIOUS_SHA` and `FORCE_BUILD`.
 - `WARM_HOME_PAGE=1` (set by the Dockerfile): the server requests `/` after it starts; see "Caching" in `app-architecture.md`.
 - Site and scripts: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_PROD_URL`, `BLOG_API_BASE_URL`, `BLOG_API_BASE_URL_PROD`, `BLOG_POST_PATH`, `JOKES_API_BASE_URL`, `JOKES_FILE`, `JOKES_BULK_DELAY_MS`, `NEXT_PUBLIC_EMAILJS_PUBLIC_KEY`, `NEXT_PUBLIC_EMAILJS_SERVICE_ID`, `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID`.
+- Server contact email: `RESEND_API_KEY`, `CONTACT_EMAIL_FROM`, `CONTACT_EMAIL_TO` (server-side only; missing configuration returns 503; no preview sends). These are distinct from the existing client-side EmailJS variables above.
 - Compose only: `DB_PORT`, `APP_PORT`.
 - Tooling: `ANALYZE` (bundle analyzer), `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_PORT`, `E2E_SKIP_BUILD`, `E2E_BLOG_API_SECRET`, `E2E_ADMIN_JWT_SECRET`, `NODE_ENV`, `NEXT_PHASE`.
 
