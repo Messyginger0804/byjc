@@ -33,8 +33,10 @@ that a page with a stored tree never loads the parser or Shiki:
 `renderSafeMarkdown` is both steps without storage. `src/components/Blog/RenderMdx.js` maps images to `next/image`.
 
 **What is stored.** The entry has no time limit and no tag: its key is a hash of the text plus `PIPELINE_VERSION`, a hash
-of `safeMarkdownHast.js` and of the locked version of every package behind it. After an update of one of those packages
-or an edit of that file, `renderedMarkdown.test.jsx` fails and prints the new value; put it into `renderedMarkdown.js`.
+of `safeMarkdownHast.js` and of every package `package-lock.json` locks behind it, each as its lockfile path plus its
+locked version (`node_modules/...@x.y.z`). So moving or hoisting a package in the lockfile changes the hash even when
+no version changes. After an update or move of one of those packages or an edit of that file, `renderedMarkdown.test.jsx`
+fails and prints the new value; put it into `renderedMarkdown.js`.
 Without that, posts would keep the output of the old sanitizer. Do not test around it.
 
 A comment renews the page with the stored tree. A `PATCH` of the post makes the tree again even when the text is the
