@@ -223,7 +223,7 @@ Sends a visitor message as plain text to the server-configured recipient. This i
 
 `name`, `contact`, and `message` are required strings trimmed before validation. Their maximum lengths are 80, 254, and 5000 characters respectively; each must contain at least one character after trimming. `contact` accepts either phone or email text and does not enforce a format. Unknown fields are ignored for delivery. An optional `hp_field` is checked after validation: any value other than absent, `null`, or `""` returns the normal success response without sending mail (whitespace counts as filled).
 
-**Rate limit:** 3 requests per 10 minutes per client, refilling continuously. An exhausted bucket returns `429` with `{ "error": "Too many messages. Please try again later." }` and a `Retry-After` header in seconds. The limiter is fail-closed: unavailable client identity, database errors, or a missing `rate_limit_buckets` table return `503`.
+**Rate limit:** Requests are counted before the body is read or validated: 3 requests per client in a fixed 10-minute window starting with the first counted request. IPv6 traffic also consumes a shared /64 bucket with 4x capacity (12 requests) in its own fixed 10-minute window; either bucket can deny a request. An exhausted bucket returns `429` with `{ "error": "Too many messages. Please try again later." }` and `Retry-After` seconds remaining in the denying bucket's window. The limiter is fail-closed: unavailable client identity, database errors, or a missing `rate_limit_buckets` table return `503`.
 
 **Responses:**
 - `200`: `{ "ok": true }` after a successful plain-text delivery or honeypot discard.
