@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
-      - name: Request every page twice
+      - name: Request every page until it is cached
         run: node scripts/after-deploy.mjs warm
 
   # A Supabase project on the Free plan can be paused when almost nothing queries it.
