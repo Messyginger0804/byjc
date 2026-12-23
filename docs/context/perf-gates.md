@@ -7,17 +7,31 @@ Production deployment, or by hand (Actions, "After deploy", task `warm`). A depl
 this fills it and fails when a page is not cached.
 
 It requests `/sitemap.xml`, `/feed.xml`, `/categories/all`, every URL in the sitemap, every category linked from
-`/categories/all` and the table's `extraPaths`, each twice, one at a time. It only sends GET requests to
+`/categories/all` and the table's `extraPaths`, each twice, one at a time. A URL whose second answer is valid but not
+from the cache is put aside. When all URLs have had their two requests, the ones put aside are asked once more after
+each of four shared pauses (5, 10, 15 and 30 s, 60 s in all) until each answers from the cache. A fully cached site
+costs two requests per URL and no pause. A page rendered on demand can still miss on the second request (see
+`errors.md`). It only sends GET requests to
 `https://www.byjc.dev` (the host is a constant; the apex redirects there), with the user agent `site-check/1.0`,
 no secrets and no npm packages. It fails when:
 
 - an answer is not a 200, or a request takes more than 30 s;
-- the second answer's `x-vercel-cache` is not `HIT`, `STALE` or `PRERENDER`;
-- its `Cache-Control` differs from the table, or says `private` or `no-store`;
+- a URL is still not served from the cache (`x-vercel-cache` `HIT`, `STALE` or `PRERENDER`) after all four pauses;
+- the second or any later answer's `Cache-Control` differs from the table, or says `private` or `no-store` (such a
+  URL fails at once, as does a later answer that is not a 200 or a request that fails);
 - a redirect chain is longer than the row lists (none by default), or leaves the origin;
 - the sitemap lists another origin or no post, `/categories/all` links to no category, or a URL has no row.
 
-Each failure is printed as soon as it is found, so a run stopped by the job's time limit still says what failed.
+Each failure is printed as soon as it is found, so a run stopped by the job's time limit still says what failed. A
+URL that stays uncached is only reported after the last pause.
+
+The 60 s comes from Vercel's CDN cache page, which says "On a cold cache, expect `MISS`, then `HIT` within 60
+seconds." That page is about the `Cache-Control` of function responses, not about ISR, and how long this site's pages
+take to be stored has not been measured.
+
+Worst case, all 46 URLs listed on 2026-12-23 uncached to the end: 276 requests and 60 s of pauses, which is 336 s at
+1 s per request and 612 s at 2 s, inside the job's 15 minutes. At 2 s per request the limit is reached at about 70
+URLs. Requests that hang for their 30 s can exceed it.
 
 Cache windows are not checked: Vercel keeps `s-maxage` to itself, so a client cannot see a wrong window. Because
 `STALE` passes, a page whose renewal keeps failing is not noticed either.
@@ -116,8 +130,8 @@ Taken from their documented behaviour, not verified from this repository. Check 
 - The `success` status is sent once the production domain serves the new deployment. If it came earlier, the run
   would warm the previous one.
 - A `deployment_status` run uses the workflow and script of the deployed commit.
-- The second request is served from the cache straight after a miss. Runners are in one region, so a `HIT` says
-  nothing about other edge locations.
+- A page is served from the cache within 60 s of the miss that rendered it (the delay has not been measured).
+  Runners are in one region, so a `HIT` says nothing about other edge locations.
 - Vercel does not challenge or rate limit requests from GitHub runners.
 - `job.services.postgres.id` names a container that `docker restart` accepts, and the published port is the same
   after the restart.
