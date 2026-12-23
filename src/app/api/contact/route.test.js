@@ -82,6 +82,23 @@ describe('POST /api/contact', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('succeeds with valid configuration when VERCEL and VERCEL_ENV are absent', async () => {
+        vi.stubEnv('VERCEL', undefined);
+        vi.stubEnv('VERCEL_ENV', undefined);
+        const response = await POST(request());
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ ok: true });
+        expect(fetchMock).toHaveBeenCalledOnce();
+    });
+
+    it('fails closed for a preview deployment when VERCEL is absent', async () => {
+        vi.stubEnv('VERCEL', undefined);
+        vi.stubEnv('VERCEL_ENV', 'preview');
+        expect((await POST(request())).status).toBe(503);
+        expect(checkRateLimit).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it.each(['https://evil.example', 'null', ''])('rejects an untrusted origin: %s', async (origin) => {
         expect((await POST(request(fields, { origin }))).status).toBe(403);
         expect(fetchMock).not.toHaveBeenCalled();

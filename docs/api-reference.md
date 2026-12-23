@@ -203,6 +203,42 @@ curl -X POST https://www.byjc.dev/api/blogs \
 
 ---
 
+### POST /api/contact
+
+Sends a visitor message as plain text to the server-configured recipient. This is an unauthenticated browser endpoint; the existing client-side EmailJS UI does not use it.
+
+**Request requirements:**
+- `Origin` is required and must be an exact `http` or `https` origin match for the request `Host`; a mismatch or missing header returns `403`.
+- `Content-Type` must be `application/json` (parameters such as `charset=utf-8` are accepted); otherwise returns `415`.
+- The JSON body is streamed with a hard 32 KiB cap. An oversized body returns `413`; malformed JSON returns `400`.
+
+**Request Body:**
+```json
+{
+  "name": "JC",
+  "contact": "person@example.test",
+  "message": "Hello"
+}
+```
+
+`name`, `contact`, and `message` are required strings trimmed before validation. Their maximum lengths are 80, 254, and 5000 characters respectively; each must contain at least one character after trimming. `contact` accepts either phone or email text and does not enforce a format. Unknown fields are ignored for delivery. An optional `hp_field` is checked after validation: any value other than absent, `null`, or `""` returns the normal success response without sending mail (whitespace counts as filled).
+
+**Rate limit:** 3 requests per 10 minutes per client, refilling continuously. An exhausted bucket returns `429` with `{ "error": "Too many messages. Please try again later." }` and a `Retry-After` header in seconds. The limiter is fail-closed: unavailable client identity, database errors, or a missing `rate_limit_buckets` table return `503`.
+
+**Responses:**
+- `200`: `{ "ok": true }` after a successful plain-text delivery or honeypot discard.
+- `400`: `{ "error": "Invalid JSON" }`, or `{ "error": "Validation failed", "errors": [...] }`.
+- `403`: `{ "error": "Forbidden" }` for a missing or non-matching `Origin`.
+- `413`: `{ "error": "Message too large" }`.
+- `415`: `{ "error": "Expected JSON" }`.
+- `429`: rate limit exceeded as above.
+- `502`: `{ "error": "Unable to send your message" }` when Resend rejects the request or returns an invalid response.
+- `503`: `{ "error": "Contact form is temporarily unavailable" }` when required server configuration is missing, the deployment is a preview, client identity/limiter is unavailable, or delivery throws.
+
+Configuration is server-side `RESEND_API_KEY`, `CONTACT_EMAIL_FROM`, and `CONTACT_EMAIL_TO`; see [`docs/context/dev-scripts.md`](context/dev-scripts.md). Preview deployments deliberately return `503` and do not send.
+
+---
+
 ### PATCH /api/blogs/[slug]
 
 Updates an existing blog post (currently only supports updating featured_slot).
