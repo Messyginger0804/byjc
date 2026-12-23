@@ -1,9 +1,10 @@
 // Checks the live site from outside. It only sends GET requests, to one fixed host, with no credentials.
-//   node scripts/after-deploy.mjs warm       request every listed URL twice; the second answer must be cached
+//   node scripts/after-deploy.mjs warm       request every listed URL twice; an uncached one again, after pauses
 //   node scripts/after-deploy.mjs keepalive  one request that runs a database query
 // It has no dependencies, so the workflow runs it without installing anything.
 // Cache windows are not checked: Vercel does not send s-maxage on to the client.
 import { readFileSync, realpathSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 export const SITE_ORIGIN = 'https://www.byjc.dev';
@@ -11,6 +12,10 @@ export const table = JSON.parse(readFileSync(new URL('./after-deploy-table.json'
 
 const USER_AGENT = 'site-check/1.0';
 const TIMEOUT_MS = 30_000;
+// A page rendered on demand can still miss on the request after the one that rendered it. Vercel's CDN cache page,
+// writing about the Cache-Control of function responses (not about ISR), says: "On a cold cache, expect MISS, then
+// HIT within 60 seconds." The delay on this site has not been measured. All uncached URLs share these pauses.
+const PAUSES_MS = [5_000, 10_000, 15_000, 30_000];
 // STALE is a cached answer being renewed; PRERENDER is the copy made by the build.
 const CACHED = new Set(['HIT', 'STALE', 'PRERENDER']);
 // The comments of a slug are never cached, and the query runs whether or not a post has that slug.
@@ -50,32 +55,64 @@ async function follow(origin, path, allowed, options) {
 
 const directives = (value) => value.toLowerCase().split(',').map((part) => part.trim()).filter(Boolean).sort().join(',');
 
-/** Requests one path twice and returns the second body, or null when the path could not be read. */
-async function checkPath(path, { origin, rows, fail, options }) {
+/** One answer, held to every rule except the cache state. A path that breaks a rule fails here and gives null. */
+async function ask(path, row, { origin, fail, options }) {
+  const response = await follow(origin, path, row.redirects ?? 0, options);
+  if (response.error) {
+    fail(`${path}: ${response.error}`);
+    return null;
+  }
+  const cacheControl = response.headers.get('cache-control') ?? '';
+  let problem;
+  if (/\b(no-store|private)\b/i.test(cacheControl)) problem = `Cache-Control "${cacheControl}" forbids shared caching`;
+  else if (directives(cacheControl) !== directives(row.cacheControl)) problem = `Cache-Control is "${cacheControl}", expected "${row.cacheControl}"`;
+  if (problem) fail(`${path}: ${problem}`);
+  return { body: response.body, cache: response.headers.get('x-vercel-cache'), valid: !problem };
+}
+
+/**
+ * Requests one path twice and returns the second body, or null when the path could not be read. A valid second answer
+ * that did not come from the cache puts the path on the pending list.
+ */
+async function checkPath(path, context) {
+  const { rows, fail, pending } = context;
   const row = rows.find((candidate) => new RegExp(candidate.pattern).test(path));
   if (!row) {
     fail(`${path}: no row in the Cache-Control table`);
     return null;
   }
-  let response;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    response = await follow(origin, path, row.redirects ?? 0, options);
-    if (response.error) {
-      fail(`${path}: ${response.error}`);
-      return null;
+  // Only the second answer is judged; the first may be the one that fills the cache.
+  const first = await follow(context.origin, path, row.redirects ?? 0, context.options);
+  if (first.error) {
+    fail(`${path}: ${first.error}`);
+    return null;
+  }
+  const second = await ask(path, row, context);
+  if (!second) return null;
+  if (second.valid && !CACHED.has(second.cache)) pending.push({ path, row, cache: second.cache });
+  return second.body;
+}
+
+/** Pauses, then asks once more for each pending path, until all are cached or the pauses are used up. */
+async function retry(context) {
+  const { fail, pause } = context;
+  let { pending } = context;
+  let waited = 0;
+  for (const ms of PAUSES_MS) {
+    if (!pending.length) return;
+    await pause(ms);
+    waited += ms;
+    const still = [];
+    for (const { path, row } of pending) {
+      const answer = await ask(path, row, context);
+      if (answer?.valid && !CACHED.has(answer.cache)) still.push({ path, row, cache: answer.cache });
     }
+    pending = still;
   }
-  const cacheControl = response.headers.get('cache-control') ?? '';
-  if (/\b(no-store|private)\b/i.test(cacheControl)) {
-    fail(`${path}: Cache-Control "${cacheControl}" forbids shared caching`);
-  } else if (directives(cacheControl) !== directives(row.cacheControl)) {
-    fail(`${path}: Cache-Control is "${cacheControl}", expected "${row.cacheControl}"`);
+  const requests = 2 + PAUSES_MS.length;
+  for (const { path, cache } of pending) {
+    fail(`${path}: not served from the cache after ${requests} requests and ${waited / 1000} s of waiting (x-vercel-cache: ${cache ?? 'none'})`);
   }
-  const cache = response.headers.get('x-vercel-cache');
-  if (!CACHED.has(cache)) {
-    fail(`${path}: second answer was not served from the cache (x-vercel-cache: ${cache ?? 'none'})`);
-  }
-  return response.body;
 }
 
 const unescape = (text) => text.replaceAll('&amp;', '&');
@@ -90,11 +127,11 @@ function collector(report) {
   return { failures, fail };
 }
 
-/** Requests the sitemap, the feed, every page the sitemap lists and every category, each twice and one at a time. */
-export async function warm({ origin = SITE_ORIGIN, table: expected = table, fetch = globalThis.fetch, timeoutMs = TIMEOUT_MS, report = () => {} } = {}) {
+/** Requests the sitemap, the feed, every page the sitemap lists and every category, one at a time. */
+export async function warm({ origin = SITE_ORIGIN, table: expected = table, fetch = globalThis.fetch, timeoutMs = TIMEOUT_MS, pause = sleep, report = () => {} } = {}) {
   const { failures, fail } = collector(report);
   const done = new Set();
-  const context = { origin, rows: expected.rows, fail, options: { fetch, timeoutMs } };
+  const context = { origin, rows: expected.rows, fail, pause, pending: [], options: { fetch, timeoutMs } };
   const check = async (path) => {
     if (done.has(path)) return null;
     done.add(path);
@@ -118,6 +155,7 @@ export async function warm({ origin = SITE_ORIGIN, table: expected = table, fetc
   if (categories !== null && !links.some((path) => path !== '/categories/all')) fail('/categories/all links to no category');
 
   for (const path of [...listed, ...links, ...expected.extraPaths]) await check(path);
+  await retry(context);
   return { failures, checked: done.size };
 }
 
