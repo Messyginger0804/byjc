@@ -2,6 +2,7 @@ import React from 'react'
 import MdxImageWithRetry from '@/components/UI/MdxImageWithRetry'
 import { isAllowedImageUrl } from '@/lib/imageHosts'
 import { renderSafeHast } from '@/lib/safeMarkdown'
+import './post-prose.css'
 
 
 function MarkdownImage({ node, src, ...props }) {

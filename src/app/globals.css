@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 @plugin "@tailwindcss/forms";
-@plugin "@tailwindcss/typography";
 
 /* Dark mode via .dark class */
 @variant dark (&:where(.dark, .dark *));

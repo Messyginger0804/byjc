@@ -36,6 +36,10 @@ class SceneBoundary extends Component {
  * With `photo` ({ src, alt }) a background-free cutout is centred inside the orb (same offset as the orb),
  * under the WebGL layer so the glassy orb wraps around it. The portrait lives in normal DOM so it
  * paints with the page (no JS gating) and doubles as the focus of the CSS fallback orb.
+ * The `sizes` hint mirrors the portrait box: from md up a fixed 320px; below it the box is
+ * min(46cqh, 66cqw) of a stage that is clamp(12rem, 28svh, 20rem) tall, so the height binds and the
+ * width is 46% of that clamp (12.88svh between 5.52rem and 9.2rem). Keep in step with Hero.js and the CSS module.
+ * It has no `vw`, so Next still emits its full width srcset. Use only `svh` here, never `vw` or `%`.
  *
  * @param {{ className?: string, variant?: 'hero' | 'compact', photo?: { src: string, alt: string } }} props
  */
@@ -156,7 +160,7 @@ export default function HeroCanvas({ className = '', variant = 'hero', photo }) 
               src={photo.src}
               alt={photo.alt}
               fill
-              sizes="(min-width: 768px) 320px, 240px"
+              sizes="(min-width: 768px) 320px, clamp(5.52rem, 12.88svh, 9.2rem)"
               loading="eager"
               className={styles.portraitImg}
             />
