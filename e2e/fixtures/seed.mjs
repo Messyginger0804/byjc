@@ -5,7 +5,9 @@
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { getDatabaseConfig } from '../../src/lib/databaseConfig.js';
-import { CODE_POST, COMMENT, JOKES, PUBLISHED_POSTS, UNPUBLISHED_POST } from './data.mjs';
+import {
+  CODE_POST, COMMENT, COMMENTED_POST, JOKES, MANY_COMMENTS, PUBLISHED_POSTS, SCHEDULED_SLUG_PREFIX, UNPUBLISHED_POST,
+} from './data.mjs';
 
 const SEED_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 
@@ -16,14 +18,22 @@ export function assertSafeTarget(env = process.env) {
   if (!env.DATABASE_URL) {
     throw new Error('Refusing to seed: DATABASE_URL is not set.');
   }
-  const hostname = new URL(env.DATABASE_URL).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const url = new URL(env.DATABASE_URL);
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (!SEED_HOSTS.has(hostname)) {
     throw new Error(`Refusing to seed: database host "${hostname}" is not local.`);
+  }
+  // pg lets ?host= in the query string replace the host that was just checked.
+  for (const parameter of ['host', 'hostaddr']) {
+    if (url.searchParams.has(parameter)) {
+      throw new Error(`Refusing to seed: DATABASE_URL carries a "${parameter}" query parameter.`);
+    }
   }
   return getDatabaseConfig({ DATABASE_URL: env.DATABASE_URL });
 }
 
 function postContent(post) {
+  if (post.content) return post.content;
   if (post !== CODE_POST) return `${post.description}\n\nBody text for ${post.title}.`;
   return [
     `## ${post.heading}`,
@@ -41,9 +51,13 @@ function postContent(post) {
 }
 
 export async function seed(client) {
+  // Left by earlier runs: posts the specs scheduled, and the login attempts they made.
+  await client.query('DELETE FROM blogs WHERE slug LIKE $1', [`${SCHEDULED_SLUG_PREFIX}%`]);
+  await client.query('DELETE FROM rate_limit_buckets');
+
   const posts = [
     ...PUBLISHED_POSTS.map((post, index) => ({ post, published: true, daysAgo: index + 1 })),
-    { post: UNPUBLISHED_POST, published: false, daysAgo: 5 },
+    { post: UNPUBLISHED_POST, published: false, daysAgo: 10 },
   ];
   for (const { post, published, daysAgo } of posts) {
     await client.query(
@@ -68,13 +82,20 @@ export async function seed(client) {
     );
   }
 
-  await client.query(
-    `INSERT INTO comments (blog_id, name, body)
-     SELECT b.id, $2::text, $3::text FROM blogs b
-     WHERE b.slug = $1 AND NOT EXISTS (
-       SELECT 1 FROM comments c WHERE c.blog_id = b.id AND c.name = $2::text AND c.body = $3::text)`,
-    [CODE_POST.slug, COMMENT.name, COMMENT.body],
-  );
+  const comments = [
+    { slug: CODE_POST.slug, ...COMMENT },
+    ...MANY_COMMENTS.map((comment) => ({ slug: COMMENTED_POST.slug, ...comment })),
+  ];
+  for (const [index, comment] of comments.entries()) {
+    // A second apart, so the thread has a fixed order.
+    await client.query(
+      `INSERT INTO comments (blog_id, name, body, created_at)
+       SELECT b.id, $2::text, $3::text, TIMESTAMPTZ '2026-01-02 00:00:00+00' + ($4 || ' seconds')::interval FROM blogs b
+       WHERE b.slug = $1 AND NOT EXISTS (
+         SELECT 1 FROM comments c WHERE c.blog_id = b.id AND c.name = $2::text AND c.body = $3::text)`,
+      [comment.slug, comment.name, comment.body, String(index)],
+    );
+  }
 }
 
 async function main() {

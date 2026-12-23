@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createScheduledPost } from './fixtures/schedule.mjs';
 
 // Regression guard for the React #418 hydration error seen on the live home page (Lighthouse, mobile, 2026-12-07).
 // The error has not been reproduced locally, so this checks the conditions most likely to cause a server/client
@@ -21,6 +22,17 @@ const conditions = [
   { name: 'Tokyo time zone, German locale, reduced motion', options: { timezoneId: 'Asia/Tokyo', locale: 'de-DE', reducedMotion: 'reduce' } },
 ];
 
+// The test server is built without a database, so it starts with "/" prerendered without posts. Any write through
+// the blog API purges "/", and the next visit renders it with the seeded posts. A post due in an hour stays
+// invisible. While a visit of another test is still renewing the page, Next.js answers every visit with the copy that
+// one got, also after the purge, so wait until the posts are there. Another server (PLAYWRIGHT_BASE_URL) is not written
+// to and has to show its own posts.
+test.beforeAll(async ({ request }) => {
+  if (process.env.PLAYWRIGHT_BASE_URL) return;
+  await createScheduledPost(request, { secondsFromNow: 3600 });
+  await expect.poll(async () => (await request.get('/')).text(), { timeout: 15_000 }).toMatch(/href="\/blogs\/e2e-/);
+});
+
 for (const { name, options } of conditions) {
   test(`home page hydrates without errors: ${name}`, async ({ browser }) => {
     const context = await browser.newContext(options);
@@ -41,6 +53,8 @@ for (const { name, options } of conditions) {
 
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 2, name: /Fresh from the blog/i })).toBeVisible();
+    // The post cards hold client components, so a page showing only the "Read the blog" fallback proves less.
+    await expect(page.locator('section[aria-labelledby="latest-heading"] a[href^="/blogs/"]').first()).toBeVisible();
     // Let hydration and the deferred client effects run before reading the console.
     await page.waitForLoadState('networkidle');
     // Positive proof that client code ran: the footer clock is filled in only after mount. Without this a page
