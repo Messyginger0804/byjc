@@ -1,0 +1,4 @@
+{
+  "note": "Removed from the root dependencies and not refused by another limits file. react-markdown brings hast-util-to-jsx-runtime itself, so nothing under src imports it directly. @lhci/cli is installed from tools/lighthouse only.",
+  "forbiddenImports": ["hast-util-to-jsx-runtime", "@lhci/cli"]
+}

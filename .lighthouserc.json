@@ -2,9 +2,9 @@
   "ci": {
     "collect": {
       "url": [
-        "https://byjc.dev",
-        "https://byjc.dev/blogs",
-        "https://byjc.dev/portfolio"
+        "https://www.byjc.dev",
+        "https://www.byjc.dev/blogs",
+        "https://www.byjc.dev/portfolio"
       ],
       "numberOfRuns": 3
     },

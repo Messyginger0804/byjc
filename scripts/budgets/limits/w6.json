@@ -1,0 +1,67 @@
+{
+  "note": "Asset budgets. A file listed under allow has its own limit (its size plus 3%): it is over 300,000 bytes because no smaller encode kept the picture (SSIM 0.97 on every channel and no visible change). Adding to allow or raising a number needs a reason in the change that does it. Identical files across public/ and src/ are checked by scripts/assets/duplicates.test.js. See docs/context/assets.md.",
+  "files": [
+    {
+      "name": "public images",
+      "dir": "public",
+      "match": "\\.(png|jpe?g|webp|avif|gif)$",
+      "maxFileBytes": 300000,
+      "maxEdgePx": 1920,
+      "uniqueContent": true,
+      "allowDuplicates": [
+        [
+          "public/apple-touch-icon.png",
+          "public/profile.png"
+        ]
+      ],
+      "allow": {
+        "public/about-images/cyc.png": 1717881,
+        "public/about-images/dsd2.png": 1666261,
+        "public/about-images/serviceCollege.png": 829876,
+        "public/blog-images/AIimage.png": 775989,
+        "public/blog-images/github.jpeg": 381776,
+        "public/blog-images/internship.png": 745152,
+        "public/blog-images/james-wiseman-imgCpfIMoRw-unsplash.jpg": 2927799,
+        "public/blog-images/marvin-meyer-SYTO3xs06fU-unsplash.jpg": 468930,
+        "public/blog-images/paul-esch-laurent-oZMUrWFHOB4-unsplash.jpg": 566247,
+        "public/blog-images/react-hooks.og.jpg": 596436,
+        "public/blog-images/react-hooks.png": 2418886,
+        "public/blog-images/shopify.og.jpg": 455864,
+        "public/blog-images/shopify.png": 1903196,
+        "public/blog-images/vercelVScoolify.png": 1742210
+      },
+      "allowEdge": [
+        "public/blog-images/github.jpeg",
+        "public/blog-images/james-wiseman-imgCpfIMoRw-unsplash.jpg"
+      ]
+    },
+    {
+      "name": "public total",
+      "dir": "public",
+      "maxTotalBytes": 21706714
+    },
+    {
+      "name": "source images",
+      "dir": "src",
+      "match": "\\.(png|jpe?g|webp|avif|gif)$",
+      "maxFileBytes": 300000,
+      "maxEdgePx": 1920,
+      "uniqueContent": true,
+      "allowDuplicates": [
+        [
+          "src/components/Portfolio/assets/profile.png",
+          "src/public/profile.png"
+        ]
+      ],
+      "allow": {
+        "src/assets/images/dsd2.webp": 387035
+      }
+    },
+    {
+      "name": "source fonts",
+      "dir": "src/app/fonts",
+      "match": "\\.woff2$",
+      "maxTotalBytes": 76578
+    }
+  ]
+}

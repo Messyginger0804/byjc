@@ -1,0 +1,11 @@
+{
+  "name": "lighthouse-tools",
+  "private": true,
+  "description": "Installed only by .github/workflows/lighthouse.yml, so that the application install does not carry it.",
+  "engines": {
+    "node": "26.x"
+  },
+  "devDependencies": {
+    "@lhci/cli": "0.16.1"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "note": "Icon bytes a first visit downloads besides the document, as file sizes (measured plus 3%): / takes sprite.svg alone, /portfolio takes every file in src/assets/icons. The documents are limited in w9.json.",
+  "files": [
+    { "name": "icon sprite of /", "dir": "src/assets/icons", "match": "/sprite\\.svg$", "maxTotalBytes": 29969 },
+    { "name": "icon sprites of /portfolio", "dir": "src/assets/icons", "match": "\\.svg$", "maxTotalBytes": 41315, "maxFiles": 2 }
+  ]
+}
