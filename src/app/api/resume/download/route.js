@@ -1,24 +1,12 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
-import { NextResponse } from "next/server";
-import { readFile } from "fs/promises";
-import { join, basename } from "path";
-import siteMetadata from "@/utils/metaData";
+// Read at build time only; next.config.js keeps the file out of the server output.
+export const dynamic = 'force-static';
 
 export async function GET() {
-  try {
-    const resumePath = siteMetadata.resume;
-    const fileName = basename(resumePath);
-    const normalizedResumePath = resumePath.replace(/^\//, "");
-    const file = await readFile(join(process.cwd(), "public", normalizedResumePath));
-    return new NextResponse(file, {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${fileName}"`,
-        "Cache-Control": "public, max-age=3600"
-      }
-    });
-  } catch (error) {
-    console.error("Error reading resume file:", error);
-    return new NextResponse("Resume not found.", { status: 404 });
-  }
+  const file = await readFile(join(process.cwd(), 'public', 'assets', 'resume.pdf'));
+  return new Response(file, {
+    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="resume.pdf"' },
+  });
 }

@@ -8,6 +8,8 @@ const withBundleAnalyzer = bundleAnalyzer({
 
 const nextConfig = withBundleAnalyzer({
   output: 'standalone',
+  // The resume route reads its file at build time only.
+  outputFileTracingExcludes: { '/api/resume/download': ['./public/**'] },
   poweredByHeader: false,
   reactStrictMode: true,
   compiler: {
@@ -15,26 +17,23 @@ const nextConfig = withBundleAnalyzer({
   },
   images: {
     formats: ['image/avif', 'image/webp'],
-    minimumCacheTTL: 3600,
+    // One day: without a CDN the browser is told the same, so a file replaced under its old name stays visible that long.
+    minimumCacheTTL: 86400,
+    // Without the default 2048 and 3840: the widest image on the site takes 1280 px.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    qualities: [75],
     remotePatterns: ALLOWED_IMAGE_HOSTS.map((hostname) => ({
       protocol: 'https',
       hostname,
       pathname: '/**',
     })),
   },
+  // The other subdomains are handled in src/proxy.js: a redirect here would run before its admin check.
   async redirects() {
+    const has = [{ type: "host", value: "resume.byjc.dev" }];
     return [
-      {
-        source: "/:path*",
-        has: [
-          {
-            type: "host",
-            value: "resume.byjc.dev",
-          },
-        ],
-        destination: "https://byjc.dev/resume/:path*",
-        permanent: false,
-      },
+      { source: "/", has, destination: "https://www.byjc.dev/resume", permanent: false },
+      { source: "/:path+", has, destination: "https://www.byjc.dev/resume/:path+", permanent: false },
     ];
   },
   async headers() {
@@ -52,13 +51,26 @@ const nextConfig = withBundleAnalyzer({
         source: "/resume",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
       },
-      {
-        source: "/resume.pdf",
+      // Header rules match the requested path, not the rewritten one, so both paths of the file need them.
+      ...["/assets/resume.pdf", "/api/resume/download"].map((source) => ({
+        source,
         headers: [
           { key: "Cache-Control", value: "public, max-age=3600" },
-          { key: "X-Robots-Tag", value: "noindex, nofollow" }
-        ]
-      }
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      })),
+      {
+        source: "/api/resume/download",
+        headers: [
+          { key: "Content-Type", value: "application/pdf" },
+          { key: "Content-Disposition", value: 'attachment; filename="resume.pdf"' },
+        ],
+      },
+      // Not immutable: these files keep their name when they are replaced.
+      ...["/blog-images/:path+", "/about-images/:path+", "/assets/:folder(home|mes|brands|recommendations)/:path+"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
     ];
   },
 });
