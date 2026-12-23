@@ -12,17 +12,19 @@ const frames = (page) => page.evaluate(() => window.__frames.length);
 
 /**
  * Opens the page with a stopped clock, counts the frames of the scene and passes the wait for an idle moment.
- * Software rendering takes most of a processor and would slow the specs running beside this one, so the draw calls
- * do nothing unless a test looks at the picture (`draw`).
+ * Software rendering draws each frame on the processor, slowly enough on a small machine to run a test out of time,
+ * and slows the specs running beside it. So the draw calls do nothing until a test looks at the picture
+ * (`window.__draw`, see `readLayers`).
  */
-async function open(page, { path = '/', draw = false } = {}) {
-  await page.addInitScript((real) => {
+async function open(page, { path = '/' } = {}) {
+  await page.addInitScript(() => {
     window.__frames = [];
-    const { clear } = WebGL2RenderingContext.prototype;
-    if (!real) {
-      WebGL2RenderingContext.prototype.drawArrays = () => {};
-      WebGL2RenderingContext.prototype.drawElements = () => {};
-    }
+    const { clear, drawArrays, drawElements } = WebGL2RenderingContext.prototype;
+    window.__draw = (on) => {
+      WebGL2RenderingContext.prototype.drawArrays = on ? drawArrays : () => {};
+      WebGL2RenderingContext.prototype.drawElements = on ? drawElements : () => {};
+    };
+    window.__draw(false);
     WebGL2RenderingContext.prototype.clear = function patched(mask) {
       window.__frames.push(performance.now());
       window.__gl = this;
@@ -31,7 +33,7 @@ async function open(page, { path = '/', draw = false } = {}) {
     window.__shift = 0;
     new PerformanceObserver((list) => list.getEntries().forEach((entry) => { window.__shift += entry.value; }))
       .observe({ type: 'layout-shift', buffered: true });
-  }, draw);
+  });
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 60_000);
   const response = await page.goto(path);
@@ -64,9 +66,11 @@ async function expectCssOrb(page) {
  * What each part adds to the next frame, as shares of the canvas: `covered` by anything, the orb's `rim` (more opaque
  * than the glow ever gets), changed by the `halo`. `rimBox` has its middle as shares of the canvas and its size as
  * shares of the canvas height. Read between the draw calls, because the buffer is cleared once it has been shown.
+ * Only the one frame that is read is drawn.
  */
 const readLayers = (page) => page.evaluate(() => new Promise((resolve) => {
   const gl2 = WebGL2RenderingContext.prototype;
+  window.__draw(true);
   const { drawArrays, drawElements } = gl2;
   const read = (gl) => {
     const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
@@ -82,6 +86,7 @@ const readLayers = (page) => page.evaluate(() => new Promise((resolve) => {
     drawArrays.call(this, mode, ...rest);
     if (mode !== gl2.POINTS || !withOrb) return;
     const all = read(this);
+    window.__draw(false);
     const { drawingBufferWidth: width, drawingBufferHeight: height } = this;
     const total = width * height;
     const count = { covered: 0, rim: 0, halo: 0 };
@@ -115,7 +120,7 @@ for (const colorScheme of ['light', 'dark']) {
   test(`the scene replaces the CSS orb without a layout shift: ${colorScheme}`, async ({ browser }) => {
     const context = await browser.newContext({ colorScheme });
     const page = await context.newPage();
-    await open(page, { draw: true });
+    await open(page);
     const before = await page.evaluate(() => window.__shift);
     await waitForScene(page);
     await page.clock.runFor(1000);

@@ -103,3 +103,11 @@ Format: signature, cause, fix, date. Policies and quirks that are not failures l
 - Harness trap: `next dev` listening on all addresses blocks `/_next` resources for a page opened on a 127.0.0.1 origin, so nothing hydrates and a hydration check passes on a page that never ran client code. The browser tests run the production build (`scripts/e2e-server.mjs`), so the trap applies only when `PLAYWRIGHT_BASE_URL` points at a `next dev` server. The spec asserts the footer clock and no failed `/_next/static/` request before it checks the console.
 - Status: fixed. Observed on the production deployment and on Vercel previews (marker `"c":["","index"]` in the page HTML after the first regeneration). Fix confirmed on the Vercel preview of the fix in the regenerated state. To be confirmed on production after merge: load the home page, wait six minutes, reload with the console open.
 - Date: 2026-12-08
+
+## e2e/hero.spec.js: the scene replaces the CSS orb without a layout shift: Test timeout of 30000ms exceeded
+- Signature: in the `browser-smoke` job, `the scene replaces the CSS orb without a layout shift: light` and `: dark` fail with `Test timeout of 30000ms exceeded.`, at a different line each time (`page.evaluate`, `context.close`).
+- Cause: these two tests drew every frame for real, about 190 of them at 896x880 in software WebGL, though only one is read. The fake clock queues frames faster than a processor draws them, and a later call waits for the queue. On two processors with two workers single steps took up to 28 s and a test 30 to 44 s; on an idle many-core machine about 4 s.
+- Fix: the draw calls do nothing until `readLayers` turns them on for the one frame it reads (`window.__draw`). Same pixel shares, 1.5 to 3.3 s on two processors. To reproduce a slow runner, run the specs under `taskset -c 0,1`.
+- Tried and failed: nothing.
+- Status: fixed in the spec.
+- Date: 2026-12-23
