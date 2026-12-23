@@ -6,6 +6,6 @@
     "node": "26.x"
   },
   "devDependencies": {
-    "@lhci/cli": "0.16.1"
+    "@lhci/cli": "0.18.0"
   }
 }
