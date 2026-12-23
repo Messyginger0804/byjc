@@ -11,7 +11,7 @@ import {
 } from './capabilities';
 import styles from './HeroCanvas.module.css';
 
-// Lazy so three / @react-three/fiber live in their own chunk, fetched only after idle.
+// Lazy so the renderer and its shaders live in their own chunk, fetched only after idle.
 const HeroScene = lazy(() => import('./HeroScene'));
 
 class SceneBoundary extends Component {
@@ -157,7 +157,6 @@ export default function HeroCanvas({ className = '', variant = 'hero', photo }) 
               alt={photo.alt}
               fill
               sizes="(min-width: 768px) 320px, 240px"
-              quality={80}
               loading="eager"
               className={styles.portraitImg}
             />

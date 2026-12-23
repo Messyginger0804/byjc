@@ -1,33 +1,40 @@
 import React from 'react';
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-let mockReduce = false;
-const progress = { id: 'raw-progress' };
-const spring = { id: 'sprung-progress' };
-const seenStyle = vi.hoisted(() => ({ current: null }));
-
-vi.mock('motion/react', () => ({
-  useScroll: () => ({ scrollYProgress: progress }),
-  useSpring: () => spring,
-  useReducedMotion: () => mockReduce,
-  m: { div: ({ style, ...props }) => { seenStyle.current = style; return <div {...props} />; } },
-}));
-
+import MotionProvider from './MotionProvider';
 import ScrollProgress from './ScrollProgress';
 
-afterEach(() => { cleanup(); mockReduce = false; });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.scrollY = 0;
+});
+
+const scrollPage = (y) => {
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 2000 + window.innerHeight });
+  window.scrollY = y;
+  fireEvent.scroll(window);
+};
 
 describe('ScrollProgress', () => {
-  it('drives the bar with the sprung progress by default', () => {
-    render(<ScrollProgress />);
-    expect(seenStyle.current.scaleX).toBe(spring);
+  it('is moved by script in a browser without scroll-driven animations', () => {
+    const { container } = render(<MotionProvider><ScrollProgress /></MotionProvider>);
+    scrollPage(500);
+    expect(container.firstChild.style.transform).toBe('scaleX(0.25)');
+    scrollPage(2400);
+    expect(container.firstChild.style.transform).toBe('scaleX(1)');
   });
 
-  it('drives the bar directly (no spring smoothing) with reduced motion', () => {
-    mockReduce = true;
-    render(<ScrollProgress />);
-    expect(seenStyle.current.scaleX).toBe(progress);
+  it('is left to CSS where the browser can do it', () => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    const { container } = render(<MotionProvider><ScrollProgress /></MotionProvider>);
+    scrollPage(500);
+    expect(container.firstChild.style.transform).toBe('');
+  });
+
+  it('does nothing on a page without a bar', () => {
+    render(<MotionProvider>x</MotionProvider>);
+    expect(() => scrollPage(500)).not.toThrow();
   });
 });

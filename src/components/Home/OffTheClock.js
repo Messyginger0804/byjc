@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
-import dsdImage from "../../../public/about-images/dsd2.png";
-import cycImage from "../../../public/about-images/cyc.png";
+import dsdImage from "@/assets/images/dsd2.webp";
+import cycImage from "@/assets/images/cyc.webp";
 import lolImage from "../../../public/assets/mes/lol.png";
 import { SectionIntro, sectionShell, textLink } from "./styles";
 

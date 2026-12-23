@@ -272,6 +272,9 @@ html {
 }
 .dark .ticker-band::before { background-image: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.07) 50%, transparent 65%); }
 @keyframes ticker-sheen { 0% { background-position: 120% 0; } 60%, 100% { background-position: -20% 0; } }
+/* The diamond is drawn here: as an element it would be in every page's HTML and data for each item. */
+.ticker-item { display: flex; align-items: center; padding-left: 1.5rem; }
+.ticker-item::after { content: ""; flex: none; width: 0.5rem; height: 0.5rem; margin-left: 1.5rem; rotate: 45deg; border-radius: 2px; background: var(--gradient-signal); }
 .ticker-mask {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 calc(100% - var(--ticker-reserve) - 4rem), transparent calc(100% - var(--ticker-reserve) + 0.5rem));
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 calc(100% - var(--ticker-reserve) - 4rem), transparent calc(100% - var(--ticker-reserve) + 0.5rem));
@@ -284,7 +287,7 @@ html {
 
 /* ---------- BrandTile hover (ClientStrip) ----------
    Base: focus-visible / press = gentle glow + lift, no tilt. Fine pointer + motion allowed adds spotlight, glare, 3D lift. */
-.brand-tile { position: relative; transform-style: preserve-3d; will-change: transform; }
+.brand-tile { position: relative; transform: perspective(800px); transform-style: preserve-3d; will-change: transform; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .brand-glow, .brand-fx { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
 .brand-glow {
   inset: -1px;
@@ -730,12 +733,69 @@ code[data-line-numbers-max-digits='3']>[data-line]::before { @apply w-12; }
 .article-prose hr { border-color: transparent; height: 1px; background: var(--gradient-signal); opacity: 0.5; }
 .article-prose li::marker { color: var(--color-violet); font-weight: 700; }
 
-/* Reveal/Stagger start hidden; force them visible if the motion chunk fails (see MotionProvider). */
-html.motion-failed [data-motion-hidden] {
-  opacity: 1 !important;
-  transform: none !important;
-  filter: none !important;
+/* ---------- Entrances ----------
+   Everything is visible unless the head script (layout.js) has set `motion` on <html>; it takes the class back when
+   the observer in components/Motion/features.js does not start in time. The hidden state is 0.001 and not 0: a fully
+   transparent element cannot count as the largest paint. */
+@keyframes reveal {
+  from { opacity: 0.001; transform: translate3d(0, var(--reveal-y, 24px), 0); filter: blur(6px); }
 }
+@keyframes page-enter {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+}
+@keyframes fab-enter {
+  from { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.9); }
+}
+@keyframes menu-item { from { transform: translate3d(0, 110%, 0); } }
+@keyframes menu-foot { from { opacity: 0; } }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.motion [data-reveal]:not([data-shown]) {
+    opacity: 0.001;
+    transform: translate3d(0, var(--reveal-y, 24px), 0);
+    filter: blur(6px);
+  }
+  html.motion [data-reveal][data-shown] { animation: reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  html.motion [data-reveal="item"][data-shown] { animation-duration: 0.6s; }
+  .page-enter { animation: page-enter 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .contact-fab { animation: fab-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.8s backwards; }
+
+  /* The phone menu opens and closes as a circle around its button. MobileNav.jsx removes it after the same time. */
+  .mobile-menu { clip-path: circle(150% at 90% 5%); transition: clip-path 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  .mobile-menu[data-closing] { clip-path: circle(0% at 90% 5%); }
+  @starting-style {
+    .mobile-menu { clip-path: circle(0% at 90% 5%); }
+  }
+  .mobile-menu-item { animation: menu-item 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.1s + var(--i) * 0.07s) backwards; }
+  .mobile-menu-foot { animation: menu-foot 0.4s ease 0.45s backwards; }
+}
+/* A card that is itself revealed glows on hover but does not lift. */
+.glass-card[data-reveal]:hover { transform: none; }
+
+/* ---------- Scroll-driven ---------- */
+@keyframes scroll-progress { from { transform: scaleX(0); } }
+@keyframes parallax { to { transform: translate3d(0, 5%, 0); } }
+/* Without support the bar is moved by features.js, and the parallax is left out. */
+.scroll-progress { transform: scaleX(0); }
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    transform: none;
+    animation: scroll-progress linear both;
+    animation-timeline: scroll(root);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* From the cover reaching the top of the screen until it has left. Its box clips, so view() would follow the box
+       and not the page: these are its place under header and ticker and its height (blogs/[slug]/page.js). */
+    .parallax-media {
+      --top: 8.125rem;
+      animation: parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: var(--top) calc(var(--top) + max(70vh, 26rem));
+    }
+  }
+}
+@media (min-width: 640px) { .parallax-media { --top: 8.5625rem; } }
+@media (min-width: 768px) { .parallax-media { --top: 10.0625rem; } }
 
 /* ---------- Services bento ---------- */
 .svc-vis-pane {

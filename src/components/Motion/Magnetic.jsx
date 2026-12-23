@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef } from 'react';
-import { m, useMotionValue, useSpring } from 'motion/react';
 import usePointerMotionEnabled from './usePointerMotionEnabled';
 
 /**
@@ -16,33 +15,28 @@ import usePointerMotionEnabled from './usePointerMotionEnabled';
 export default function Magnetic({ strength = 0.3, className, children }) {
   const ref = useRef(null);
   const enabled = usePointerMotionEnabled();
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const sx = useSpring(x, { stiffness: 300, damping: 30, mass: 0.6 });
-  const sy = useSpring(y, { stiffness: 300, damping: 30, mass: 0.6 });
-
 
   const onMove = (e) => {
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    x.set((e.clientX - (r.left + r.width / 2)) * strength);
-    y.set((e.clientY - (r.top + r.height / 2)) * strength);
+    const x = (e.clientX - (r.left + r.width / 2)) * strength;
+    const y = (e.clientY - (r.top + r.height / 2)) * strength;
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   };
   const onLeave = () => {
-    x.set(0);
-    y.set(0);
+    ref.current.style.transform = '';
   };
 
   return (
-    <m.div
+    <div
       ref={ref}
       className={`inline-block ${className || ''}`}
-      style={enabled ? { x: sx, y: sy } : undefined}
+      style={enabled ? { transition: 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)' } : undefined}
       onPointerMove={enabled ? onMove : undefined}
       onPointerLeave={enabled ? onLeave : undefined}
     >
       {children}
-    </m.div>
+    </div>
   );
 }

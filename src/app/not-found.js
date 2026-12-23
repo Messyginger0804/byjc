@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import HeroCanvas from '@/components/Three/HeroCanvas';
+import HeroCanvas from '@/components/Three/LazyHeroCanvas';
 
 export default function NotFound() {
     return (

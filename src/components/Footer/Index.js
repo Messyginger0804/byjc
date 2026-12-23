@@ -1,10 +1,12 @@
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import siteMetadata from '@/utils/metaData';
 import { Reveal } from '@/components/Motion';
+import SiteLink from '@/components/Navigation/SiteLink';
 import BackToTop from './BackToTop';
 import LocalTime from './LocalTime';
+// Imported, so its address has a hash and browsers may keep it for good.
+import dfwscLogo from '../../../public/assets/brands/dfwsc-logo.svg';
 
 // The footer is always a dark ink panel (both themes), so colours here are explicit rather than `dark:` variants.
 const linkClass =
@@ -55,7 +57,7 @@ function FooterLink({ label, href, external, plain }) {
     if (plain) {
         return <a href={href} className={linkClass}>{label}</a>;
     }
-    return <Link href={href} className={linkClass}>{label}</Link>;
+    return <SiteLink href={href} className={linkClass}>{label}</SiteLink>;
 }
 
 export default function Footer() {
@@ -92,7 +94,7 @@ export default function Footer() {
                         <div className="gradient-border relative flex h-full flex-col rounded-3xl bg-white/[0.05] p-6 backdrop-blur-xl sm:p-8">
                             <div className="flex items-center gap-4">
                                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5">
-                                    <Image src="/assets/brands/dfwsc-logo.svg" alt="" width={48} height={37} className="h-auto w-full" />
+                                    <Image src={dfwscLogo} alt="" width={48} height={37} className="h-auto w-full" />
                                 </span>
                                 <div>
                                     <p className="eyebrow !text-[#a9afbd]">The business side</p>

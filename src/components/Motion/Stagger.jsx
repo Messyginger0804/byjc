@@ -1,17 +1,4 @@
-'use client';
-
-import { m } from 'motion/react';
-import { EASE_OUT } from './Reveal';
-
-const container = (stagger, delay) => ({
-  hidden: {},
-  show: { transition: { staggerChildren: stagger, delayChildren: delay } },
-});
-
-const item = (y) => ({
-  hidden: { opacity: 0, y, filter: 'blur(6px)' },
-  show: { opacity: 1, y: 0, filter: 'none', transition: { duration: 0.6, ease: EASE_OUT } },
-});
+import { entranceStyle } from './Reveal';
 
 /**
  * Container that staggers its `StaggerItem` children in when scrolled into view (once).
@@ -19,38 +6,28 @@ const item = (y) => ({
  * @param {object} props
  * @param {string} [props.as='div']
  * @param {number} [props.stagger=0.07]  Seconds between children.
- * @param {number} [props.delay=0]
+ * @param {number} [props.delay=0]       Seconds before the first child.
  * @param {string} [props.className]
  */
-export function Stagger({ as = 'div', stagger = 0.07, delay = 0, className, children, ...rest }) {
-  const Tag = m[as] || m.div;
+export function Stagger({ as: Tag = 'div', stagger = 0.07, delay = 0, className, children, ...rest }) {
   return (
-    <Tag
-      className={className}
-      data-motion-hidden=""
-      variants={container(stagger, delay)}
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount: 0.15 }}
-      {...rest}
-    >
+    <Tag className={className} data-stagger={stagger} data-stagger-delay={delay || undefined} {...rest}>
       {children}
     </Tag>
   );
 }
 
 /**
- * Child of `Stagger`. Inherits the variant state from the parent.
+ * Child of `Stagger`, at any depth. Comes in with its container, after the items before it.
  *
  * @param {object} props
  * @param {string} [props.as='div']
  * @param {number} [props.y=24]
  * @param {string} [props.className]
  */
-export function StaggerItem({ as = 'div', y = 24, className, children, ...rest }) {
-  const Tag = m[as] || m.div;
+export function StaggerItem({ as: Tag = 'div', y = 24, className, style, children, ...rest }) {
   return (
-    <Tag className={className} data-motion-hidden="" variants={item(y)} {...rest}>
+    <Tag className={className} data-reveal="item" style={entranceStyle({ y }, style)} {...rest}>
       {children}
     </Tag>
   );
