@@ -2,6 +2,63 @@
 
 Format: signature, cause, fix, date. Policies and quirks that are not failures live in the topic docs.
 
+## Top 10 save: column "top10_rank" is of type integer but expression is of type text
+- Signature: `[API] Top10 PATCH error` with `Failed query: update "jokes" set "top10_rank" = CASE WHEN`; "Save Top 10" always answers 500.
+- Cause: the values of a `CASE` made only of bound parameters are typed text.
+- Fix: `THEN ${n}::int` in `src/app/api/jokes/top10/route.js`. Tests that mock the database cannot show this; `e2e/jokes.spec.js` saves and reads back against PostgreSQL.
+- Status: fixed.
+- Date: 2026-12-22
+
+## Top 10 save: duplicate key value violates unique constraint "jokes_top10_rank_unique"
+- Signature: `[API] Top10 PATCH error` with that message; 500 when two saves overlap.
+- Cause: a save does not see the ranks an uncommitted save has just set, so it does not clear them.
+- Fix: `pg_advisory_xact_lock` as the first statement of the transaction in `src/app/api/jokes/top10/route.js`; `e2e/jokes.spec.js` sends parallel saves.
+- Status: fixed.
+- Date: 2026-12-22
+
+## page.load.test.jsx: expected [] to deeply equal [ 'Setup 7' ]
+- Signature: "keeps the saved ranking when a search overtakes the first load" fails with that message on a loaded machine.
+- Cause: more than 300 ms pass, the search debounce fires and the highlight splits the setup into two nodes, which a plain text query does not match.
+- Fix: the test reads each element's whole text.
+- Status: fixed.
+- Date: 2026-12-22
+
+## page.waitForLoadState: Test timeout of 30000ms exceeded (networkidle after a click)
+- Signature: a browser test waits for `networkidle` after a click to another page and times out.
+- Cause: on a server without a CDN pages carry `stale-while-revalidate`; when Chromium answers a repeated prefetch from its cache it renews the entry with a request of type Other, which gets its 200 but never a `loadingFinished` event, so Playwright counts it as open for ever.
+- Fix: wait for the response or element the test needs; use `networkidle` only directly after `page.goto`.
+- Status: fixed in the specs.
+- Date: 2026-12-22
+
+## Home page shows no posts after clicking a Home link
+- Signature: the prefetch answers `x-nextjs-cache: STALE` with `s-maxage=1` every time.
+- Cause: the build had no database, and Next does not renew a stale entry for a prefetch request (`server/response-cache`: `!isStale || context.isPrefetch` returns).
+- Fix: the Docker image sets `WARM_HOME_PAGE=1` (`src/instrumentation.js`); `next start` without it is unchanged. See "Caching" in `app-architecture.md`.
+- Status: fixed for the Docker image.
+- Date: 2026-12-22
+
+## e2e/home.spec.js: section[aria-labelledby="latest-heading"] a[href^="/blogs/"] not found
+- Signature: that locator is not found, now and then, on a freshly started test server.
+- Cause: a visit that finds an old copy starts its renewal and gets the old copy. Until that render ends, Next.js answers every other visit of the page with the same result (`lib/batcher.js`, `server/response-cache`), also when a write purged the page meanwhile.
+- Fix: the spec waits until `/` holds posts before its tests. The same holds on a self-hosted server in production: for as long as one renewal runs, a visit after a write can still get the old page.
+- Status: fixed in the spec; the server behaviour stays.
+- Date: 2026-12-22
+
+## e2e/caching.spec.js: an edit does not show on the next request of every list
+- Signature: the test that expects a post and an edit on the very next request of every list fails now and then in the full suite.
+- Cause: as for `e2e/home.spec.js` above: a render of the page that another worker started was in flight during the write, and the next request got its result.
+- Fix: the test runs on a server of its own; the shared server cannot answer this deterministically.
+- Tried and failed: waiting in the setup until the created post is listed (fixes the create, leaves the edit racing).
+- Status: fixed in the spec; the server behaviour stays (see "Caching" in `app-architecture.md`).
+- Date: 2026-12-22
+
+## Browser tests run again on the same database: admin login answers 429, posts are missing from `/` or the feed
+- Signature: `npm run test:browser` passes on a freshly seeded database and fails when run again without seeding. Seen on back-to-back runs: the specs that log in as admin get 429; the `beforeAll` of `e2e/caching.spec.js` times out waiting for its new post on `/`; on a later run "the complete lists run from the newest post to the oldest" does not find the seeded posts in `/feed.xml` (`Received: -1`).
+- Cause: a run leaves what it wrote. The posts it created stay, and they are newer than the seeded ones: the home page shows only the newest few and the feed 25. The admin login attempts stay counted in `rate_limit_buckets`, five per shared bucket.
+- Fix: migrate and seed before every run (steps under "Browser tests" in `dev-scripts.md`). The seed removes the posts the specs scheduled and empties `rate_limit_buckets`. CI gets a new Postgres service for each job.
+- Status: expected behaviour; no code change.
+- Date: 2026-12-22
+
 ## Lighthouse CI: No files were found with the provided path: .lighthouseci/
 - Signature: the "Upload Lighthouse results" step of `.github/workflows/lighthouse.yml` logs `No files were found with the provided path: .lighthouseci/. No artifacts will be uploaded.` while the run succeeds and the run has no artifact.
 - Cause: `lhci autorun` does write `.lighthouseci/` (its healthcheck reports the directory writable), but `actions/upload-artifact` skips hidden files and any file inside a directory whose name starts with `.` unless `include-hidden-files: true` is set (default `false`), so nothing matched. It is not caused by an upload-artifact version bump; the older version had the same result.
@@ -39,10 +96,10 @@ Format: signature, cause, fix, date. Policies and quirks that are not failures l
 
 ## Minified React error #418 (args HTML) on the live home page
 - Signature: `Minified React error #418; visit https://react.dev/errors/418?args[]=HTML`, logged on `/` only (Lighthouse mobile run, 2026-12-07, Next 16.4.2; also on the Vercel preview of this branch on Next 16.5.1).
-- Cause: `src/app/page.js` has `revalidate = 300`. On Vercel, when the page is regenerated after those 300 seconds it is rendered for the path `/index` instead of `/`, so `usePathname()` returns `/index` in the server HTML. The mismatch came from `NavLinks` (no `aria-current`, no active pill `<span>`) and `FloatingContactButton` (collapsed contact label), whose first render on `/` in the browser had different markup. `MobileNav` also reads the path but renders nothing path-dependent until it is opened; it uses the helper so the three stay consistent.
+- Cause: `src/app/page.js` had `revalidate = 300` (now 86400). On Vercel, when the page was regenerated after that window it is rendered for the path `/index` instead of `/`, so `usePathname()` returns `/index` in the server HTML. The mismatch came from `NavLinks` (no `aria-current`, no active pill `<span>`) and `FloatingContactButton` (collapsed contact label), whose first render on `/` in the browser had different markup. `MobileNav` also reads the path but renders nothing path-dependent until it is opened; it uses the helper so the three stay consistent.
 - See it on a preview: load `/` once, wait about 20 seconds, load again. `curl -s --compressed <url>/ | grep -o '\"c\":\[[^]]*\]'` shows `"c":["","index"]` instead of `"c":["",""]`, and `grep -o aria-current | wc -l` shows 0 instead of 1. `e2e/home.spec.js` run against that URL fails on #418 (scratch Playwright config with `baseURL` set and no web server).
 - Fix: `normalizePathname` (`src/lib/routePath.js`) maps `/index` to `/` and leaves every other value alone; the three components read the path through it. `src/components/Header/pathHydration.test.jsx` server-renders on `/index`, hydrates on `/` and asserts no hydration error.
 - Tried and failed: a fresh local build never shows it, because a build-time prerender is for `/`; only the regenerated page is rendered for `/index`. So production and dev builds of this branch and of main, phone viewport, other time zones and locales, dark scheme, reduced motion, CPU throttling and a local Lighthouse run all passed. Date formatting was also ruled out (post dates are rendered by a server component).
-- Harness trap: `next dev` listening on all addresses blocks `/_next` resources for a page opened on a 127.0.0.1 origin, so nothing hydrates and a hydration check passes on a page that never ran client code. `playwright.config.mjs` starts the dev server with `-H 127.0.0.1`, and the spec asserts the footer clock and no failed `/_next/static/` request before it checks the console.
+- Harness trap: `next dev` listening on all addresses blocks `/_next` resources for a page opened on a 127.0.0.1 origin, so nothing hydrates and a hydration check passes on a page that never ran client code. The browser tests run the production build (`scripts/e2e-server.mjs`), so the trap applies only when `PLAYWRIGHT_BASE_URL` points at a `next dev` server. The spec asserts the footer clock and no failed `/_next/static/` request before it checks the console.
 - Status: fixed. Observed on the production deployment and on Vercel previews (marker `"c":["","index"]` in the page HTML after the first regeneration). Fix confirmed on the Vercel preview of the fix in the regenerated state. To be confirmed on production after merge: load the home page, wait six minutes, reload with the console open.
 - Date: 2026-12-08
