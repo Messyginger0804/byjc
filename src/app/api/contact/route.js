@@ -54,7 +54,8 @@ export async function POST(request) {
     const key = process.env.RESEND_API_KEY;
     const from = process.env.CONTACT_EMAIL_FROM;
     const to = process.env.CONTACT_EMAIL_TO;
-    const nonProductionVercel = process.env.VERCEL && process.env.VERCEL_ENV !== 'production';
+    const isVercel = Boolean(process.env.VERCEL) && process.env.VERCEL !== '0';
+    const nonProductionVercel = isVercel && process.env.VERCEL_ENV !== 'production';
     if (!key || !from || !to || nonProductionVercel || process.env.VERCEL_ENV === 'preview') {
         return errorResponse('Contact form is temporarily unavailable', 503);
     }
