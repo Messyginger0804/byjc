@@ -111,3 +111,12 @@ Format: signature, cause, fix, date. Policies and quirks that are not failures l
 - Tried and failed: nothing.
 - Status: fixed in the spec.
 - Date: 2026-12-23
+
+## After deploy, job `warm`: second answer was not served from the cache (x-vercel-cache: MISS)
+- Signature: the `warm` job of `.github/workflows/after-deploy.yml` fails with `<path>: second answer was not served from the cache (x-vercel-cache: MISS)` for pages rendered on demand (post pages, category pages, the joke deck); in the first production run, 33 of 46 URLs.
+- Cause: the script expected a cached answer on the request sent immediately after the one that rendered the page. The pages were cached: about seven minutes after the run, `/categories/all`, a post page and the joke deck answered `HIT`, and the `date` of the stored category page was the time of the run's own requests. Vercel does not promise a `HIT` on the very next request: its CDN cache page, about the `Cache-Control` of function responses (not about ISR), says "On a cold cache, expect `MISS`, then `HIT` within 60 seconds."
+- Fix: `warm` still requests every URL twice. Those whose valid second answer is not cached are asked again after shared pauses of 5, 10, 15 and 30 s, and a page still uncached then fails: `not served from the cache after 6 requests and 60 s of waiting`. See `perf-gates.md`.
+- Unproven: how long this site's pages take to be stored (not measured), so whether 60 s is enough; the miss cannot be reproduced on a warm site. The next production deployment is the first real test.
+- Tried and failed: waiting per URL, six requests 2 s apart (8 s). Never deployed; rejected in review as far inside the documented 60 s, and a 60 s wait per URL cannot fit the job's 15 minutes.
+- Status: fixed in the script; to be confirmed on the next production deployment.
+- Date: 2026-12-23
