@@ -228,6 +228,7 @@ describe('lighthouse.yml', () => {
       LHCI_CONFIG: '${{ steps.target.outputs.config }}',
       POST_PATH: '${{ steps.post.outputs.path }}',
       IS_PR: "${{ github.event_name == 'pull_request' }}",
+      IS_PUSH: "${{ github.event_name == 'push' }}",
       // Only pull request runs send it, so a push does not hand it to lhci and Chrome.
       VERCEL_BYPASS: expression("github.event_name == 'pull_request' && secrets." + BYPASS_NAME + " || ''"),
       LHCI_GITHUB_APP_TOKEN: expression('secrets.' + LHCI_APP),
@@ -249,7 +250,7 @@ describe('lighthouse.yml', () => {
     });
     afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-    const run = (env) => {
+    const run = (env, includeArgs = false) => {
       const result = spawnSync('bash', ['-e', '-c', audit.run], {
         cwd: dir,
         encoding: 'utf8',
@@ -258,14 +259,21 @@ describe('lighthouse.yml', () => {
       const args = readFileSync(path.join(dir, 'args'), 'utf8').trim().split('\n');
       const config = args.find((arg) => arg.startsWith('--config=')).slice('--config='.length);
       const urls = args.filter((arg) => arg.startsWith('--collect.url=')).map((arg) => arg.slice('--collect.url='.length));
-      return { status: result.status, config, urls };
+      return { status: result.status, config, urls, ...(includeArgs ? { args: args.filter(Boolean) } : {}) };
     };
     const PAGES = ['https://site.test/', 'https://site.test/blogs', 'https://site.test/portfolio'];
-    const push = { IS_PR: 'false', LHCI_CONFIG: '.lighthouserc.json', POST_PATH: '/blogs/a-post', VERCEL_BYPASS: STAND_IN };
-    const pull = { IS_PR: 'true', LHCI_CONFIG: '.lighthouserc.preview.json', POST_PATH: '', VERCEL_BYPASS: STAND_IN };
+    const push = { IS_PR: 'false', IS_PUSH: 'true', LHCI_CONFIG: '.lighthouserc.json', POST_PATH: '/blogs/a-post', VERCEL_BYPASS: STAND_IN };
+    const pull = { IS_PR: 'true', IS_PUSH: 'false', LHCI_CONFIG: '.lighthouserc.preview.json', POST_PATH: '', VERCEL_BYPASS: STAND_IN };
 
     it('audits the pages and the post on a push, without the bypass header', () => {
       expect(run(push)).toEqual({ status: 0, config: '.lighthouserc.json', urls: [...PAGES, 'https://site.test/blogs/a-post'] });
+    });
+
+    it('saves trace assets only for a push audit', () => {
+      const pushArgs = run(push, true).args;
+      const pullArgs = run(pull, true).args;
+      expect(pushArgs).toContain('--collect.settings.saveAssets=true');
+      expect(pullArgs).not.toContain('--collect.settings.saveAssets=true');
     });
 
     // The reports embed the header, so they stay on the runner, outside the checkout.
@@ -350,7 +358,7 @@ describe('all workflows', () => {
     for (const name of files) expect(Object.keys(load(name).on)).not.toContain('pull_request_target');
   });
 
-  it('keeps the Lighthouse publish guard', () => {
+  it('keeps the Lighthouse publish guard and artifact policies', () => {
     const steps = load('lighthouse.yml').jobs.lighthouse.steps;
     const guard = steps.find((step) => step.id === 'publish_guard');
     expect(guard.if).toBe('always()');
@@ -358,8 +366,29 @@ describe('all workflows', () => {
     // "Not safe" unless the search itself ran and found nothing.
     expect(guard.run).toMatch(/^rc=2$/m);
     expect(guard.run).toContain('if [ "$rc" -eq 1 ]');
-    const upload = steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
-    expect(upload.if).toBe("always() && github.event_name == 'push' && steps.publish_guard.outputs.safe == 'true'");
-    expect(upload.with['include-hidden-files']).toBe(true);
+
+    const uploads = steps.filter((step) => step.uses?.startsWith('actions/upload-artifact@'));
+    const artifact = (name) => uploads.find((step) => step.with?.name === name);
+    const results = artifact('lighthouse-results');
+    expect(results).toBeDefined();
+    expect(results.if).toBe("always() && github.event_name == 'push' && steps.publish_guard.outputs.safe == 'true'");
+    expect(results.with).toMatchObject({
+      name: 'lighthouse-results',
+      path: '.lighthouseci/',
+      'retention-days': 30,
+      'include-hidden-files': true,
+    });
+
+    const traces = artifact('lighthouse-traces');
+    expect(traces).toBeDefined();
+    const selector = steps.find((step) => step.id === 'trace_diagnostics');
+    expect(selector.if).toBe("always() && github.event_name == 'push' && steps.publish_guard.outputs.safe == 'true'");
+    expect(traces.if).toBe("always() && github.event_name == 'push' && steps.publish_guard.outputs.safe == 'true' && steps.trace_diagnostics.outputs.selected == 'true'");
+    expect(traces.with).toMatchObject({
+      name: 'lighthouse-traces',
+      path: '${{ runner.temp }}/lighthouse-traces/*.trace.json',
+      'retention-days': 7,
+    });
+    expect(traces.with['include-hidden-files']).toBeUndefined();
   });
 });
