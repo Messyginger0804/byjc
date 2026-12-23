@@ -80,8 +80,14 @@ async function listFeatured() {
     const baseUrl = process.env.BLOG_API_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
     try {
-        const res = await fetch(`${baseUrl}/api/blogs`);
-        const blogs = await res.json();
+        const blogs = [];
+        for (let page = 1, pages = 1; page <= pages; page++) {
+            const res = await fetch(`${baseUrl}/api/blogs?limit=100&page=${page}`);
+            const body = await res.json();
+            if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+            blogs.push(...body.data);
+            pages = body.meta.pages;
+        }
 
         console.log('Current featured assignments:\n');
 

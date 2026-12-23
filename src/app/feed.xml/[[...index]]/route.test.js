@@ -3,15 +3,20 @@ import { JSDOM } from 'jsdom';
 
 const rows = vi.hoisted(() => ({ value: [] }));
 
-vi.mock('next/cache', () => ({ unstable_cache: (fn) => fn }));
-vi.mock('@/lib/drizzle', () => {
-    const chain = {};
-    chain.from = vi.fn(() => chain);
-    chain.where = vi.fn(() => chain);
-    chain.orderBy = vi.fn(() => chain);
-    chain.limit = vi.fn(async () => rows.value);
-    return { default: { select: vi.fn(() => chain) } };
-});
+const windows = vi.hoisted(() => []);
+vi.mock('next/cache', () => ({
+    revalidatePath: vi.fn(),
+    revalidateTag: vi.fn(),
+    unstable_cache: (fn, key, { revalidate }) => (key[0] === 'publish-window' ? async () => { windows.push(revalidate); } : fn),
+}));
+vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_HTTP_ERROR_FALLBACK;404'); } }));
+vi.mock('@/lib/queries/blogs', () => ({
+    getPublishedRows: vi.fn(async () => {
+        if (rows.value instanceof Error) throw rows.value;
+        return rows.value;
+    }),
+    getPublishedRowBySlug: vi.fn(),
+}));
 
 import siteMetadata from '@/utils/metaData';
 import { GET } from './route.js';
@@ -26,8 +31,10 @@ const post = (over = {}) => ({
     ...over,
 });
 
+const get = (index) => GET(new Request('http://localhost/feed.xml'), { params: Promise.resolve({ index }) });
+
 async function parseFeed() {
-    const res = await GET();
+    const res = await get();
     const text = await res.text();
     // The XML content type makes jsdom throw on malformed input.
     const dom = new JSDOM(text, { contentType: 'application/xml' });
@@ -39,6 +46,7 @@ const first = (el, name) => el.getElementsByTagName(name)[0];
 beforeEach(() => {
     vi.clearAllMocks();
     rows.value = [post()];
+    windows.length = 0;
 });
 
 describe('GET /feed.xml', () => {
@@ -94,13 +102,33 @@ describe('GET /feed.xml', () => {
         expect(Number.isNaN(Date.parse(first(doc, 'lastBuildDate').textContent))).toBe(false);
     });
 
-    it('returns 503 when the query fails', async () => {
-        vi.spyOn(console, 'error').mockImplementation(() => {});
-        const db = (await import('@/lib/drizzle')).default;
-        db.select.mockImplementationOnce(() => {
-            throw new Error('down');
-        });
-        const res = await GET();
-        expect(res.status).toBe(503);
+    it('lists the 25 newest public posts, and leaves a scheduled one for the next render', async () => {
+        rows.value = [
+            post({ slug: 'soon', published_at: new Date(Date.now() + 30_000) }),
+            ...Array.from({ length: 30 }, (_, i) => post({ slug: `p${i}` })),
+        ];
+        const { doc, text } = await parseFeed();
+        expect(doc.getElementsByTagName('item')).toHaveLength(25);
+        expect(text).toContain('/blogs/p0<');
+        expect(text).not.toContain('soon');
+        expect(windows).toHaveLength(1);
+        expect(windows[0]).toBeLessThanOrEqual(31);
+    });
+
+    it('leaves Cache-Control to Next.js, which derives it from the window', async () => {
+        const { res } = await parseFeed();
+        expect(res.headers.get('content-type')).toBe('application/xml');
+        expect(res.headers.get('cache-control')).toBeNull();
+        expect(windows).toEqual([86400]);
+    });
+
+    it('throws when the read fails, so no failure is stored as the feed', async () => {
+        rows.value = new Error('down');
+        await expect(get()).rejects.toThrow('down');
+    });
+
+    it('is not found below its own path', async () => {
+        await expect(get(['x'])).rejects.toThrow('404');
+        expect((await get(['index'])).status).toBe(200);
     });
 });

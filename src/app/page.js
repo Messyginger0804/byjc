@@ -10,11 +10,11 @@ import Testimonials from "@/components/Home/Testimonials";
 import OffTheClock from "@/components/Home/OffTheClock";
 import SayHi from "@/components/Home/SayHi";
 
-// Static shell with ISR. The latest-posts loader (src/lib/latestPosts.js) fails soft only at build time, so a
-// build without a database prerenders the "Read the blog" fallback and the first revalidation at runtime fills
-// in the posts. If a later revalidation throws (database outage), Next.js keeps serving the last good page.
-// Publishing a post also revalidates "/" on demand (see src/lib/revalidateBlogs.js).
-export const revalidate = 300;
+// Static shell with ISR, stored until a blog write purges it (src/lib/revalidateBlogs.js), the next scheduled post is
+// due, or a day has passed (MAX_WINDOW_SECONDS). The latest-posts loader (src/lib/latestPosts.js) fails soft only at
+// build time, so a build without a database prerenders the "Read the blog" fallback and the first visit renews it.
+// If a later revalidation throws (database outage), Next.js keeps serving the last good page.
+export const revalidate = 86400;
 
 export async function generateMetadata() {
     return createPageMetadata({

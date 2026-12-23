@@ -1,6 +1,6 @@
 import db from '@/lib/drizzle';
 import { blogs } from '../../../db/schema.js';
-import { eq, and, lte, desc, sql } from 'drizzle-orm';
+import { eq, and, desc } from 'drizzle-orm';
 
 const baseBlogFields = {
     id: blogs.id,
@@ -23,36 +23,23 @@ function normalizeTags(row) {
     };
 }
 
-export async function getPublishedBlogs(limit = 50) {
+/** Every published post without its content, newest first. Scheduled posts are included: the caller filters. */
+export async function getPublishedRows() {
     const rows = await db
         .select(baseBlogFields)
         .from(blogs)
-        .where(and(eq(blogs.is_published, true), lte(blogs.published_at, sql`NOW()`)))
-        .orderBy(desc(blogs.published_at))
-        .limit(limit);
+        .where(eq(blogs.is_published, true))
+        .orderBy(desc(blogs.published_at), desc(blogs.id));
 
     return rows.map(normalizeTags);
 }
 
-export async function getPublishedBlogBySlug(slugParam) {
-    const rows = await db
-        .select({
-            ...baseBlogFields,
-            content: blogs.content,
-        })
+/** One published post with its content, or null. Like getPublishedRows it does not look at the publish time. */
+export async function getPublishedRowBySlug(slug) {
+    const [row] = await db
+        .select({ ...baseBlogFields, content: blogs.content })
         .from(blogs)
-        .where(
-            and(
-                eq(blogs.slug, slugParam),
-                eq(blogs.is_published, true),
-                lte(blogs.published_at, sql`NOW()`)
-            )
-        );
+        .where(and(eq(blogs.slug, slug), eq(blogs.is_published, true)));
 
-    if (!rows.length) return null;
-    const row = rows[0];
-    return {
-        ...normalizeTags(row),
-        content: row.content || '',
-    };
+    return row ? { ...normalizeTags(row), content: row.content || '' } : null;
 }

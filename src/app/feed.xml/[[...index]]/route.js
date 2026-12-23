@@ -1,14 +1,17 @@
-// The feed is database-backed; defer its module evaluation to runtime so image builds need no DB secret.
-// force-dynamic ignores route-level `revalidate`, so the query is cached explicitly (lazily, at
-// request time) for an hour. Failed queries throw and are therefore never cached.
-export const dynamic = 'force-dynamic';
-
-import { unstable_cache } from 'next/cache';
-import db from '@/lib/drizzle';
-import { blogs } from '../../../db/schema.js';
-import { eq, and, lte, desc, sql } from 'drizzle-orm';
+import { notFound } from 'next/navigation';
+import { listVisible } from '@/lib/publishedPosts';
+import { applyWindow } from '@/lib/publishWindow';
+import { isRouteRoot } from '@/lib/routePath';
 import siteMetadata from '@/utils/metaData';
-import { BLOG_CACHE_TAG } from '@/lib/revalidateBlogs';
+
+// Rendered on the first request and stored until a blog write purges it, the next scheduled post is due, or a day has
+// passed (MAX_WINDOW_SECONDS). `next build` has no database, so this is an optional catch-all with no params to
+// prerender. The response sets no Cache-Control: it would replace the one Next.js derives from the window.
+export const revalidate = 86400;
+
+export async function generateStaticParams() {
+    return [];
+}
 
 // Escape text for element content so `&`, `<` and `]]>` can never break the document.
 const escapeXml = (value) => String(value ?? '')
@@ -16,34 +19,13 @@ const escapeXml = (value) => String(value ?? '')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-const getFeedRows = unstable_cache(async () => db.select({
-    title: blogs.title,
-    description: blogs.description,
-    slug: blogs.slug,
-    author: blogs.author,
-    published_at: blogs.published_at,
-    updated_at: blogs.updated_at,
-}).from(blogs).where(
-    and(eq(blogs.is_published, true), lte(blogs.published_at, sql`NOW()`))
-).orderBy(desc(blogs.published_at)).limit(25), ['rss-feed-rows'], { revalidate: 3600, tags: [BLOG_CACHE_TAG] });
+export async function GET(_request, { params }) {
+    const { index } = await params;
+    if (!isRouteRoot(index)) notFound();
 
-export async function GET() {
-    let items;
-
-    try {
-        items = await getFeedRows();
-    } catch (err) {
-        console.error('[RSS] Error fetching blogs:', err);
-        // Never serve (or let a CDN cache) an empty feed for a failed query.
-        return new Response('Feed temporarily unavailable', {
-            status: 503,
-            headers: {
-                'Content-Type': 'text/plain; charset=utf-8',
-                'Cache-Control': 'no-store',
-                'Retry-After': '60',
-            },
-        });
-    }
+    // A failed read has to throw: any response returned here, an error too, would be stored as the feed.
+    const { posts: items, window } = await listVisible(Date.now(), 25);
+    await applyWindow(window);
 
     const rssItems = items.map(item => {
         const pubDate = new Date(item.published_at).toUTCString();
@@ -77,9 +59,6 @@ ${rssItems}
 </rss>`;
 
     return new Response(rss, {
-        headers: {
-            'Content-Type': 'application/xml',
-            'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=600',
-        },
+        headers: { 'Content-Type': 'application/xml' },
     });
 }
