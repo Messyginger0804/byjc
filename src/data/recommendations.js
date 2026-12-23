@@ -1,3 +1,7 @@
+import osPhoto from "../../public/assets/recommendations/os.jpg";
+import moPhoto from "../../public/assets/recommendations/mo.jpg";
+import neelPhoto from "../../public/assets/recommendations/neel.jpg";
+
 const recommendations = [
   {
     name: "Osvaldo X",
@@ -12,7 +16,7 @@ const recommendations = [
 
       Jeremy is skilled, reliable, and a solid team player. He’ll be a strong addition to any team.
     `,
-    image: "/assets/recommendations/os.jpg",
+    image: osPhoto,
     linkedin: "https://www.linkedin.com/in/os-profile/",
   },
   {
@@ -26,7 +30,7 @@ const recommendations = [
 
       Jeremy's leadership allowed me to delegate responsibilities confidently, enabling better team collaboration. His proactive approach and commitment to continuous improvement make him an exceptional candidate for any software engineering role. I highly recommend him for his ability to excel and contribute meaningfully to any team.
     `,
-    image: "/assets/recommendations/mo.jpg",
+    image: moPhoto,
     linkedin: "https://www.linkedin.com/in/mohamedelomary/",
   },
   {
@@ -42,7 +46,7 @@ const recommendations = [
 
       Jeremy's commitment to excellence and passion for technology are evident in every project he undertakes. He consistently delivers high-quality solutions on time and within budget, always exceeding expectations. I highly recommend Jeremy for any organization seeking a talented and dedicated full stack developer and team leader.
     `,
-    image: "/assets/recommendations/neel.jpg",
+    image: neelPhoto,
     linkedin: "https://www.linkedin.com/in/neelriteshyadav/",
   },
 ];

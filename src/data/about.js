@@ -1,7 +1,7 @@
 import resumeData, { earlierCareer } from "@/data/resumeData";
-import service from "../../public/about-images/serviceCollege.png";
-import cyc from "../../public/about-images/cyc.png";
-import dsd from "../../public/about-images/dsd2.png";
+import service from "@/assets/images/serviceCollege.webp";
+import cyc from "@/assets/images/cyc.webp";
+import dsd from "@/assets/images/dsd2.webp";
 
 // Employer dates live in resumeData.js only. A renamed company fails loudly instead of rendering no date.
 export function periodFor(company) {
