@@ -5,6 +5,10 @@ import { eq, sql } from 'drizzle-orm';
 import { requireAdminSession } from '@/lib/adminAuth';
 import { errorResponse, parsePositiveInt, readJsonBody } from '@/lib/apiRequest';
 import { parseJokeEdit } from '@/lib/jokesApi';
+import { revalidateJokes } from '@/lib/jokesDeck';
+
+// Room for the second cache purge after a write (jokesDeck.js).
+export const maxDuration = 30;
 
 export async function PATCH(request, { params }) {
     try {
@@ -43,6 +47,7 @@ export async function PATCH(request, { params }) {
             return NextResponse.json({ error: 'Joke not found' }, { status: 404 });
         }
 
+        revalidateJokes();
         return NextResponse.json(updated[0]);
     } catch (err) {
         console.error('[API] Joke PATCH error:', err);
@@ -66,6 +71,7 @@ export async function DELETE(request, { params }) {
         if (!deleted.length) {
             return NextResponse.json({ error: 'Joke not found' }, { status: 404 });
         }
+        revalidateJokes();
         return NextResponse.json({ success: true });
     } catch (err) {
         console.error('[API] Joke DELETE error:', err);

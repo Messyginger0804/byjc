@@ -7,6 +7,10 @@ import { jokeSchema } from '@/lib/schemas';
 import { rateLimitByIp, readValidatedBody, trustedClientIpErrorResponse } from '@/lib/apiRequest';
 import { buildPaginationMeta, escapeLike, parsePagination } from '@/lib/jokesApi';
 import { requireBlogApiAuth } from '@/lib/blogApiAuth';
+import { revalidateJokes } from '@/lib/jokesDeck';
+
+// Room for the second cache purge after a write (jokesDeck.js).
+export const maxDuration = 30;
 
 // Only a request that sends x-blog-secret goes through the shared, throttled check
 // (a wrong value counts as a failure; a limited address never gets the privileged
@@ -53,7 +57,9 @@ export async function GET(request) {
               sql`CASE WHEN ${jokes.top10_rank} IS NULL THEN 1 ELSE 0 END`,
               asc(jokes.top10_rank),
               desc(jokes.jc_starred),
-              desc(jokes.created_at)
+              desc(jokes.created_at),
+              // Rows inserted together share created_at: without this, pages could overlap or skip.
+              desc(jokes.id)
           )
           .limit(limit)
           .offset((page - 1) * limit);
@@ -61,7 +67,7 @@ export async function GET(request) {
         return NextResponse.json({
             data: rows,
             meta: buildPaginationMeta({ page, limit, total }),
-        });
+        }, { headers: { 'Cache-Control': 'private, no-store' } });
     } catch (err) {
         console.error('[API] Jokes GET error:', err);
         return NextResponse.json({ error: 'Failed to fetch jokes' }, { status: 500 });
@@ -95,6 +101,7 @@ export async function POST(request) {
             updated_at: jokes.updated_at,
         });
 
+        revalidateJokes();
         return NextResponse.json(inserted, { status: 201 });
     } catch (err) {
         const ipError = trustedClientIpErrorResponse(err);

@@ -49,3 +49,20 @@ export function top10SavedMessage(droppedCount) {
 export function jsonHeaders() {
     return { 'Content-Type': 'application/json' };
 }
+
+// The list route returns pages of `{ data, meta }`; this asks for all of them. A joke added while loading moves
+// the others along by one, so rows are kept once by id. `rows` is null when a request fails.
+export async function fetchAllJokes(search = '') {
+    const rows = new Map();
+    let pages = 1;
+    for (let page = 1; page <= pages; page += 1) {
+        const query = new URLSearchParams({ page: String(page), limit: '200' });
+        if (search) query.set('search', search);
+        const res = await fetch(`/api/jokes?${query}`);
+        if (!res.ok) return { status: res.status, rows: null };
+        const { data, meta } = await res.json();
+        for (const joke of data) rows.set(joke.id, joke);
+        pages = meta.pages;
+    }
+    return { status: 200, rows: [...rows.values()] };
+}

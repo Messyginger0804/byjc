@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
+import { AVATAR_DEFAULT, AVATAR_LOL } from './constants';
 import { restoreShown, restoreSetup } from './initialLoad';
 
 const makeUi = () => new Proxy({}, { get: (t, k) => (t[k] ??= vi.fn()) });
@@ -12,7 +13,7 @@ describe('initialLoad', () => {
     expect(ui.setSetupText).toHaveBeenCalledWith('S');
     expect(ui.setPunchlineText).toHaveBeenCalledWith('P');
     expect(ui.setShowPunchline).toHaveBeenCalledWith(true);
-    expect(ui.setAvatarSrc).toHaveBeenCalledWith('/assets/mes/lol.png');
+    expect(ui.setAvatarSrc).toHaveBeenCalledWith(AVATAR_LOL);
     expect(ui.setPunchlineLoaded).toHaveBeenCalledWith(true);
   });
 
@@ -27,7 +28,7 @@ describe('initialLoad', () => {
     window.matchMedia = () => ({ matches: true });
     restoreSetup(JOKE, ui, { current: null }, setTimeout, clearTimeout);
     expect(ui.setSetupText).toHaveBeenCalledWith('S');
-    expect(ui.setAvatarSrc).toHaveBeenCalledWith('/assets/mes/intro.png');
+    expect(ui.setAvatarSrc).toHaveBeenCalledWith(AVATAR_DEFAULT);
     expect(ui.setJokeLoaded).toHaveBeenCalledWith(true);
   });
 });

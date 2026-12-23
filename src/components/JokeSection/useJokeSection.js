@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { AVATAR_DEFAULT, AVATAR_THINKING } from './constants';
+import { AVATAR_THINKING } from './constants';
 import { runInitialLoad } from './initialLoad';
-import { fetchRandomJoke, revealPunchline, resetForNewJoke, deriveFlags } from './jokeActions';
+import { createJokeDeck } from './jokeDeck';
+import { pickJoke, createTurn, tellJoke, revealPunchline, resetForNewJoke, deriveFlags } from './jokeActions';
 import { loadCachedJoke } from './jokeStorage';
 
 function useJokeTimers() {
@@ -31,42 +32,52 @@ function useJokeTimers() {
   return { setupTimeoutRef, punchlineTimeoutRef, mountedRef, timersRef, schedule, cancel };
 }
 
-function useInitialLoad({ ui, fetchJoke, schedule, cancel, mountedRef, setupTimeoutRef, timersRef }) {
+// The deck, the turn being waited for, and the two ways a turn gets its joke and ends.
+function useJokeTurns({ ui, schedule, cancel, mountedRef, setupTimeoutRef }) {
+  const turnRef = useRef(null);
+  const deck = useMemo(() => createJokeDeck({ schedule, cancel }), [schedule, cancel]);
+  const pick = useCallback(() => pickJoke(deck, mountedRef), [deck, mountedRef]);
+  const finish = useCallback(
+    (turn) => tellJoke({ turn, pick, ui, schedule, cancel, mountedRef, setupTimeoutRef }),
+    [pick, ui, schedule, cancel, mountedRef, setupTimeoutRef],
+  );
+
+  const begin = useCallback(() => {
+    turnRef.current = createTurn();
+    return turnRef.current;
+  }, []);
+  // The avatar click: ends the current turn without waiting out its beat.
+  const skip = () => finish(turnRef.current);
+
+  return { deck, pick, finish, begin, skip };
+}
+
+function useInitialLoad({ ui, turns, schedule, cancel, mountedRef, setupTimeoutRef, timersRef }) {
+  const { deck, pick, finish, begin } = turns;
+
   useEffect(() => {
     const cached = loadCachedJoke();
 
     mountedRef.current = true;
     const timers = timersRef.current;
 
-    runInitialLoad({ cached, ui, schedule, cancel, fetchJoke, mountedRef, setupTimeoutRef });
+    // The joke is fetched while the visitor waits. A restored joke needs only the deck, for the next one.
+    const turn = begin();
+    if (cached) {
+      deck.avoid(cached.setup);
+      deck.load();
+    } else {
+      turn.prepare(pick);
+    }
+
+    runInitialLoad({ cached, ui, schedule, cancel, turn, finish, mountedRef, setupTimeoutRef });
 
     return () => {
       mountedRef.current = false;
       timers.forEach(clearTimeout);
       timers.clear();
     };
-  }, [ui, fetchJoke, schedule, cancel, mountedRef, setupTimeoutRef, timersRef]);
-}
-
-function useJokeFetch({ ui, schedule, cancel, mountedRef, setupTimeoutRef }) {
-  const fetchJoke = useCallback(
-    (timeoutRef) => fetchRandomJoke({ ui, timeoutRef, schedule, cancel, mountedRef }),
-    [ui, schedule, cancel, mountedRef],
-  );
-
-  // Fetch a fresh joke, then settle the UI into the "ready" state.
-  // Returns false if the component unmounted meanwhile.
-  const fetchAndSettle = useCallback(async () => {
-    await fetchJoke(setupTimeoutRef);
-    if (!mountedRef.current) return false;
-    ui.setAvatarSrc(AVATAR_DEFAULT);
-    ui.setIsLoading(false);
-    ui.setThinkingText('');
-    ui.setJokeLoaded(true);
-    return true;
-  }, [fetchJoke, ui, mountedRef, setupTimeoutRef]);
-
-  return { fetchJoke, fetchAndSettle };
+  }, [ui, deck, pick, finish, begin, schedule, cancel, mountedRef, setupTimeoutRef, timersRef]);
 }
 
 export function useJokeSection() {
@@ -89,9 +100,9 @@ export function useJokeSection() {
     setAvatarSrc, setAvatarError, setJokeLoaded, setPunchlineLoaded, setIsLoading, setThinkingText,
   }), []);
 
-  const { fetchJoke, fetchAndSettle } = useJokeFetch({ ui, schedule, cancel, mountedRef, setupTimeoutRef });
+  const turns = useJokeTurns({ ui, schedule, cancel, mountedRef, setupTimeoutRef });
 
-  useInitialLoad({ ui, fetchJoke, schedule, cancel, mountedRef, setupTimeoutRef, timersRef });
+  useInitialLoad({ ui, turns, schedule, cancel, mountedRef, setupTimeoutRef, timersRef });
 
   const { setupComplete, showPunchlineBtn, showNewJokeBtn } = deriveFlags({
     isLoading, jokeLoaded, setupText, currentJoke, showPunchline, isOneLiner,
@@ -101,7 +112,9 @@ export function useJokeSection() {
 
   const handleNewJoke = () => {
     resetForNewJoke({ ui, setupTimeoutRef, punchlineTimeoutRef, cancel });
-    schedule(fetchAndSettle, 2000);
+    const turn = turns.begin();
+    turn.prepare(turns.pick);
+    schedule(() => turns.finish(turn), 2000);
   };
 
   return {
@@ -119,6 +132,6 @@ export function useJokeSection() {
     showNewJokeBtn,
     handleShowPunchline,
     handleNewJoke,
-    handleTellJoke: fetchAndSettle,
+    handleTellJoke: turns.skip,
   };
 }

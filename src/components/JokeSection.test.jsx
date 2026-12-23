@@ -6,11 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Stand-in for next/image: drop its framework-only props and render a plain img.
 // eslint-disable-next-line no-unused-vars, @next/next/no-img-element
 vi.mock('next/image', () => ({ default: ({ fill, unoptimized, alt = '', ...props }) => <img alt={alt} {...props} /> }));
-vi.mock('motion/react', () => ({
-  AnimatePresence: ({ children }) => <>{children}</>,
-  // eslint-disable-next-line no-unused-vars
-  m: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
-}));
 
 import JokeSection from './JokeSection';
 
@@ -20,7 +15,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
   window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-  global.fetch = vi.fn(async () => ({ ok: true, json: async () => JOKE }));
+  // An empty deck, so the joke comes from the single-joke route. The deck has its own tests.
+  global.fetch = vi.fn(async (url) => ({ ok: true, json: async () => (url === '/api/jokes/random' ? JOKE : []) }));
 });
 afterEach(() => {
   cleanup();
@@ -70,7 +66,7 @@ describe('JokeSection', () => {
     render(<JokeSection />);
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
 
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(global.fetch).not.toHaveBeenCalledWith('/api/jokes/random');
     expect(status().textContent).toContain(JOKE.setup);
     expect(status().textContent).toContain(JOKE.punchline);
     expect(screen.getByRole('button', { name: 'Get Another Joke!' })).toBeTruthy();

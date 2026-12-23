@@ -1,6 +1,11 @@
-export const AVATAR_DEFAULT = '/assets/mes/intro.png';
-export const AVATAR_THINKING = '/assets/mes/thinking.png';
-export const AVATAR_LOL = '/assets/mes/lol.png';
+import intro from './avatars/intro.webp';
+import thinking from './avatars/thinking.webp';
+import lol from './avatars/lol.webp';
+
+// URL strings: the avatar is keyed on them. Next imports an image as an object, the test runner as its URL.
+export const AVATAR_DEFAULT = intro.src ?? intro;
+export const AVATAR_THINKING = thinking.src ?? thinking;
+export const AVATAR_LOL = lol.src ?? lol;
 
 const btnFocus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-paper dark:focus-visible:ring-offset-ink';

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requireAdminSession = vi.hoisted(() => vi.fn());
-const tx = vi.hoisted(() => ({ update: vi.fn() }));
+const tx = vi.hoisted(() => ({ execute: vi.fn(), update: vi.fn() }));
 const dbMock = vi.hoisted(() => ({ select: vi.fn(), transaction: vi.fn() }));
 
 vi.mock('@/lib/drizzle', () => ({ default: dbMock }));
@@ -57,6 +57,26 @@ describe('PATCH /api/jokes/top10', () => {
     it('rejects a non-numeric id without changing ranks', async () => {
         const res = await PATCH(patch({ jokeIds: ['abc'] }));
         expect(res.status).toBe(400);
+        expect(dbMock.transaction).not.toHaveBeenCalled();
+    });
+});
+
+describe('PATCH /api/jokes/top10 ids beyond the column', () => {
+    it('answers not found without asking the database for them', async () => {
+        const res = await PATCH(patch({ jokeIds: [1, 99999999999] }));
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toMatch(/not found/);
+        expect(dbMock.select).not.toHaveBeenCalled();
+        expect(dbMock.transaction).not.toHaveBeenCalled();
+    });
+});
+
+describe('PATCH /api/jokes/top10 without an admin session', () => {
+    it('answers the refusal and touches no rank', async () => {
+        requireAdminSession.mockResolvedValue(new Response(null, { status: 401 }));
+        const res = await PATCH(patch({ jokeIds: [2, 1] }));
+        expect(res.status).toBe(401);
+        expect(dbMock.select).not.toHaveBeenCalled();
         expect(dbMock.transaction).not.toHaveBeenCalled();
     });
 });
