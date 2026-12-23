@@ -121,12 +121,17 @@ jobs:
           if [ -n "$POST_PATH" ]; then
             urls+=(--collect.url="$BASE$POST_PATH")
           fi
-          tools/lighthouse/node_modules/.bin/lhci autorun --config="$CONFIG" "${urls[@]}"
+          settings=()
+          if [ "$IS_PUSH" = "true" ]; then
+            settings+=(--collect.settings.saveAssets=true)
+          fi
+          tools/lighthouse/node_modules/.bin/lhci autorun --config="$CONFIG" "${urls[@]}" "${settings[@]}"
         env:
           TARGET_BASE: ${{ steps.target.outputs.base }}
           LHCI_CONFIG: ${{ steps.target.outputs.config }}
           POST_PATH: ${{ steps.post.outputs.path }}
           IS_PR: ${{ github.event_name == 'pull_request' }}
+          IS_PUSH: ${{ github.event_name == 'push' }}
           # Pull request runs only: a push sends no header, so lhci and Chrome do not get the secret.
           VERCEL_BYPASS: ${{ github.event_name == 'pull_request' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET || '' }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
@@ -160,3 +165,20 @@ jobs:
           path: .lighthouseci/
           include-hidden-files: true
           retention-days: 30
+
+      - name: Select Lighthouse trace diagnostics
+        id: trace_diagnostics
+        if: always() && github.event_name == 'push' && steps.publish_guard.outputs.safe == 'true'
+        env:
+          TRACE_OUTPUT_DIR: ${{ runner.temp }}/lighthouse-traces
+        run: |
+          mkdir -m 700 -- "$TRACE_OUTPUT_DIR"
+          node scripts/lighthouse-traces.mjs --root "$GITHUB_WORKSPACE" --output-dir "$TRACE_OUTPUT_DIR"
+
+      - name: Upload Lighthouse trace diagnostics
+        if: always() && github.event_name == 'push' && steps.publish_guard.outputs.safe == 'true' && steps.trace_diagnostics.outputs.selected == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-traces
+          path: ${{ runner.temp }}/lighthouse-traces/*.trace.json
+          retention-days: 7

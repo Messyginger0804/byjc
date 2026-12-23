@@ -120,6 +120,25 @@ been checked). If the preview answers 401 or 403, the step only runs `lhci --ver
 
 To run it on your machine: `npm ci --prefix tools/lighthouse`, then `tools/lighthouse/node_modules/.bin/lhci autorun`.
 
+#### Production TBT diagnostics
+
+Pushes to `main` enable Lighthouse's native `--collect.settings.saveAssets=true`; pull requests keep the
+existing collection unchanged. After the normal publish-safety guard, the workflow selects only reports whose
+`total-blocking-time.numericValue` is strictly greater than 600 ms. A selected report must have both requested and
+final URLs on `https://www.byjc.dev`, no extra headers, a valid timestamp, and a unique matching Lighthouse trace
+asset from that same run. Malformed TBT metrics, marker-bearing traces, missing/empty/symlinked traces and ambiguous prefixes are skipped with
+an operational warning; untrusted reports (including unsafe URLs, headers or timestamps) and unavailable Lighthouse
+naming helpers fail closed. Diagnostic selection never changes the audit result.
+
+Selected traces are copied (never linked) into a private runner-temporary directory and renamed to the matching
+`lhr-<digits>-<digits>.trace.json` report stem. Only that directory is uploaded as the separately named
+`lighthouse-traces` artifact, retained for 7 days, and only when a push is safe and a spike was selected. Normal
+results remain in `lighthouse-results`; preview runs and score-only results produce no trace artifact.
+
+To download a trace from a run: open its `lighthouse-traces` artifact, save the `.trace.json` file, and load it in
+Chrome DevTools Performance (`Ctrl+Shift+I` → **Performance** → **Load profile…**). The report stem and public
+pathname printed by the workflow identify which page to inspect; no query strings or credentials are printed.
+
 ## Assumptions about GitHub and Vercel
 
 Taken from their documented behaviour, not verified from this repository. Check them on the first real runs.
