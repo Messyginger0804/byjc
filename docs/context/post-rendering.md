@@ -38,6 +38,8 @@ locked version (`node_modules/...@x.y.z`). So moving or hoisting a package in th
 no version changes. After an update or move of one of those packages or an edit of that file, `renderedMarkdown.test.jsx`
 fails and prints the new value; put it into `renderedMarkdown.js`.
 Without that, posts would keep the output of the old sanitizer. Do not test around it.
+The test says only that the code changed, not what changed in the output: for that, render the same Markdown with
+main's lockfile and with the new one and compare the trees.
 
 A comment renews the page with the stored tree. A `PATCH` of the post makes the tree again even when the text is the
 same, because `revalidatePath` for a page also drops the data that page read. The largest tree of the real posts is
