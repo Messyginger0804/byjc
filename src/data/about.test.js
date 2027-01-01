@@ -71,7 +71,7 @@ describe('about data', () => {
       ['iServiceWeb', 2],
       ['Onix Media', 1],
       ['Craft Digital', 1],
-      ['Dallas Software Developers', 11],
+      ['Dallas Software Developers', 10],
       ['Commit Your Code', 9],
     ]);
     expect(about.timeline.filter((e) => e.logo).map((e) => e.org)).toEqual(['DFW Software Consulting']);

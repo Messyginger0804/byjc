@@ -20,7 +20,6 @@ import onixSign from "@/assets/images/timeline/onix-sign.webp";
 import craftCap from "@/assets/images/timeline/craft-cap.webp";
 import meetupGroup from "@/assets/images/timeline/meetup-group.webp";
 import meetupSpeaker from "@/assets/images/timeline/meetup-speaker.webp";
-import meetupLaptop2023 from "@/assets/images/timeline/meetup-laptop-2023.webp";
 import meetupPanel from "@/assets/images/timeline/meetup-panel-2023.webp";
 import meetupLaptop2024 from "@/assets/images/timeline/meetup-laptop-2024.webp";
 import meetupSign from "@/assets/images/timeline/meetup-sign.webp";
@@ -139,16 +138,16 @@ export const community = [
         title: "Dallas Software Developers",
         text: "I’m a member of the Dallas Software Developers meetups, where I’ve given talks and learned plenty from people smarter than me.",
         images: [
+            // Tile order is chosen so that no photo is alone on a row at 360, 500 or 1280 px wide.
             { src: dsd, alt: "Three photos: a speaker at a podium beside a slide, people gathered around a laptop under a Dallas Software Developers screen, and a large group posing in a meeting room" },
             { src: meetupGroup, alt: "Group selfie in a crowded room with people at tables" },
-            { src: meetupSpeaker, alt: "Selfie in a meeting room while a person speaks at a podium beside a projected screen" },
-            { src: meetupLaptop2023, alt: "Thumbs-up selfie beside a laptop, with a presenter at a podium behind" },
             { src: meetupPanel, alt: "Selfie in a large room of people seated at round tables" },
+            { src: dsdLogo, alt: "The Dallas Software Developers logo" },
+            { src: meetupSpeaker, alt: "Selfie in a meeting room while a person speaks at a podium beside a projected screen" },
             { src: meetupLaptop2024, alt: "Selfie at a laptop in a room full of seated people" },
+            { src: dsdCodeTogether, alt: "Dallas Software Developers flyer for a Code Together community hang out" },
             { src: meetupSign, alt: "A standing sign that reads Developer Meetup with an arrow" },
             { src: meetupMic, alt: "Selfie holding a microphone, wearing green antlers" },
-            { src: dsdLogo, alt: "The Dallas Software Developers logo" },
-            { src: dsdCodeTogether, alt: "Dallas Software Developers flyer for a Code Together community hang out" },
             { src: dsdTalkFlyer, alt: "Flyer for an in-person talk titled Engineering the Branches Between Prompt and Outcome" },
         ],
     },
