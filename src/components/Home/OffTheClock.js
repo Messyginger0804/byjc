@@ -9,7 +9,7 @@ import { SectionIntro, sectionShell, textLink } from "./styles";
 const stretched = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none";
 const cardRing = "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dark:has-[a:focus-visible]:ring-accent-bright";
 
-// Straight from the highlights ticker in src/data/utilities.js.
+// Straight from the highlights strip in src/data/utilities.js.
 const FUN = ["Star Trek fan \u{1F596}", "Coffee powered \u2615", "Self-hosting explorer", "Funny guy \u{1F61C}", "Lifelong learner"];
 
 function Card({ children }) {
