@@ -118,7 +118,7 @@ export const timeline = [
     employer("the-work", "Craft Digital", "Senior Full-Stack AI Engineer", {
         text: "I build production applications, integrations and LLM-powered features for clients, across the stack: front ends, APIs, databases, infrastructure, deployment, and the support that comes after launch. My pair programmers are Claude Code and Codex. They never ask to go to lunch.",
         images: [
-            { src: craftCap, alt: "A trucker cap with the craft_digital logo on a dark desk" },
+            { src: craftCap, alt: "A white and dark green trucker cap with the craft_digital logo on a green background" },
         ],
         tech: ["Claude Code", "Codex"],
     }),
