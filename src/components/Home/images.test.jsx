@@ -31,7 +31,7 @@ describe('imported art is WebP', () => {
     it('on the about page', () => {
         // The collages draw copies and crops sized for the page, so none of them loads the large art files.
         const found = [...timeline, ...community].flatMap((entry) => entry.images ?? []).map(({ src }) => String(src.src ?? src));
-        expect(found).toHaveLength(38);
+        expect(found).toHaveLength(37);
         expect(art(found)).toEqual([]);
         for (const src of found) expect(src).toMatch(/assets\/images\/timeline\/[\w-]+\.webp$/);
     });

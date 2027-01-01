@@ -62,7 +62,7 @@ describe('about data', () => {
     }
   });
 
-  it('assigns the collage sizes, only DFW a logo, and website links', () => {
+  it('assigns the collage sizes, logos and website links', () => {
     const counts = [...about.timeline, ...about.community].map((e) => [e.org ?? e.label ?? e.title, e.images?.length ?? 0]);
     expect(counts).toEqual([
       ['Service industry', 11],
@@ -70,14 +70,15 @@ describe('about data', () => {
       ['DFW Software Consulting', 0],
       ['iServiceWeb', 2],
       ['Onix Media', 1],
-      ['Craft Digital', 1],
+      ['Craft Digital', 0],
       ['Dallas Software Developers', 10],
       ['Commit Your Code', 9],
     ]);
-    expect(about.timeline.filter((e) => e.logo).map((e) => e.org)).toEqual(['DFW Software Consulting']);
+    expect(about.timeline.filter((e) => e.logo).map((e) => e.org)).toEqual(['DFW Software Consulting', 'Craft Digital']);
     expect(about.timeline.filter((e) => e.link).map((e) => [e.org, e.link.href])).toEqual([
       ['DFW Software Consulting', 'https://dfwsc.com'],
       ['iServiceWeb', 'https://www.iserviceweb.io'],
+      ['Craft Digital', 'https://www.craftdigital.ai'],
     ]);
   });
 
@@ -111,7 +112,7 @@ describe('about data', () => {
       'utd-certificate.webp',
       'dev-talk-selfie.webp',
       'freecodecamp-certificate.webp',
-      'terminal.webp',
+      'vscode.webp',
     ]);
   });
 

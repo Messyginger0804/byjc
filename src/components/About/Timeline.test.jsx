@@ -147,6 +147,20 @@ describe('About timeline', () => {
     expect(collage.querySelectorAll('.collage-tiles > img')).toHaveLength(9);
   });
 
+  it('shows the Craft Digital logo and website link, styled as the DFW one, and no photo', () => {
+    render(<Timeline />);
+    const card = (name) => screen.getByRole('heading', { level: 3, name }).closest('[data-card]');
+    const craft = card('Craft Digital');
+    expect(within(craft).getAllByRole('img').map((img) => img.getAttribute('alt'))).toEqual(['Craft Digital logo']);
+    expect(craft.querySelector('[data-collage]')).toBeNull();
+    const link = within(craft).getByRole('link', { name: /Visit craftdigital\.ai/ });
+    expect(link.getAttribute('href')).toBe('https://www.craftdigital.ai');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.className).toBe(within(card('DFW Software Consulting')).getByRole('link').className);
+    expect(link.className).toBe(within(card('iServiceWeb')).getByRole('link').className);
+  });
+
   it('stands a cut-out in the card corner, unframed, after the framed photos', () => {
     render(<Timeline />);
     const entry = timeline.find((e) => e.label === 'Service industry');

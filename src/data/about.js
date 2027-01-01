@@ -15,9 +15,9 @@ import samsungTeam from "@/assets/images/timeline/samsung-team.webp";
 import utdCertificate from "@/assets/images/timeline/utd-certificate.webp";
 import fccCertificate from "@/assets/images/timeline/freecodecamp-certificate.webp";
 import devTalkSelfie from "@/assets/images/timeline/dev-talk-selfie.webp";
-import terminal from "@/assets/images/timeline/terminal.webp";
+import vscode from "@/assets/images/timeline/vscode.webp";
 import onixSign from "@/assets/images/timeline/onix-sign.webp";
-import craftCap from "@/assets/images/timeline/craft-cap.webp";
+import craftLogo from "@/assets/images/timeline/craft-logo.webp";
 import meetupGroup from "@/assets/images/timeline/meetup-group.webp";
 import meetupSpeaker from "@/assets/images/timeline/meetup-speaker.webp";
 import meetupPanel from "@/assets/images/timeline/meetup-panel-2023.webp";
@@ -88,7 +88,7 @@ export const timeline = [
             { src: utdCertificate, alt: "Certificate from The University of Texas at Dallas awarded to Jeremy Ashley for completing the Full-Stack Web Development Bootcamp", certificate: true },
             { src: devTalkSelfie, alt: "Thumbs-up selfie with a laptop at a developer talk, a speaker at a podium behind" },
             { src: fccCertificate, alt: "freeCodeCamp Responsive Web Design certificate awarded to Jeremy Ashley, January 9, 2024" },
-            { src: terminal, alt: "A monitor showing a Linux terminal with a list of disks" },
+            { src: vscode, alt: "Visual Studio Code with popup.js from the jokesByJc project open and a joke printed in the terminal" },
         ],
     },
     employer("the-work", "DFW Software Consulting", "CTO & Founder", {
@@ -116,9 +116,8 @@ export const timeline = [
     // The title differs from resumeData.js on purpose.
     employer("the-work", "Craft Digital", "Senior Full-Stack AI Engineer", {
         text: "I build production applications, integrations and LLM-powered features for clients, across the stack: front ends, APIs, databases, infrastructure, deployment, and the support that comes after launch. My pair programmers are Claude Code and Codex. They never ask to go to lunch.",
-        images: [
-            { src: craftCap, alt: "A white and dark green trucker cap with the craft_digital logo on a green background" },
-        ],
+        logo: { src: craftLogo, alt: "Craft Digital logo" },
+        link: { href: "https://www.craftdigital.ai", label: "Visit craftdigital.ai" },
         tech: ["Claude Code", "Codex"],
     }),
 ];
