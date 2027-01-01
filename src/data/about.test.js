@@ -50,8 +50,7 @@ describe('about data', () => {
     });
     expect(coding.label).toBe('Discovered coding on freeCodeCamp');
     expect(coding.period).toBeUndefined();
-    expect(coding.text).toBe('I found freeCodeCamp, started building things, and didn’t want to stop. I earned its Responsive Web Design certificate in January 2024. I showed up with a manager’s habits and a beginner’s commit history.');
-    expect(strings(about.timeline).join('\n')).not.toMatch(/\bUTD\b|bootcamp/i);
+    expect(coding.text).toBe('I found freeCodeCamp, started building things, and didn’t want to stop. I finished the full-stack web development bootcamp at UT Dallas in February 2023 and earned freeCodeCamp’s Responsive Web Design certificate in January 2024. I showed up with a manager’s habits and a beginner’s commit history.');
   });
 
   it('gives every image a source and a non-empty alt', () => {
@@ -67,7 +66,7 @@ describe('about data', () => {
     const counts = [...about.timeline, ...about.community].map((e) => [e.org ?? e.label ?? e.title, e.images?.length ?? 0]);
     expect(counts).toEqual([
       ['Service industry', 11],
-      ['Discovered coding on freeCodeCamp', 2],
+      ['Discovered coding on freeCodeCamp', 4],
       ['DFW Software Consulting', 0],
       ['iServiceWeb', 2],
       ['Onix Media', 1],
@@ -103,6 +102,16 @@ describe('about data', () => {
       'samsung-floor.webp',
       'aldi-backroom.webp',
       'aldi-car.webp',
+    ]);
+  });
+
+  it('shows the certificates beside the photos of learning to code, and no freeCodeCamp logo', () => {
+    const coding = about.timeline.find((e) => e.label === 'Discovered coding on freeCodeCamp');
+    expect(coding.images.map((image) => String(image.src.src ?? image.src).split('/').pop())).toEqual([
+      'utd-certificate.webp',
+      'dev-talk-selfie.webp',
+      'freecodecamp-certificate.webp',
+      'terminal.webp',
     ]);
   });
 

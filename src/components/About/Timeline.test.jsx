@@ -15,7 +15,7 @@ const size = vi.hoisted(() => (src, width, height) => ({ default: { src, width, 
 vi.mock('@/assets/images/timeline/iserviceweb-sticker-magic.webp', () => size('magic.webp', 520, 680));
 vi.mock('@/assets/images/timeline/iserviceweb-sticker-change.webp', () => size('change.webp', 520, 680));
 vi.mock('@/assets/images/timeline/chicken-dining-room.webp', () => size('chicken-dining-room.webp', 520, 391));
-vi.mock('@/assets/images/timeline/freecodecamp.webp', () => size('freecodecamp.webp', 824, 464));
+vi.mock('@/assets/images/timeline/utd-certificate.webp', () => size('utd-certificate.webp', 900, 704));
 
 import { community, stack, timeline } from '@/data/about';
 import Timeline from './Timeline';
@@ -125,11 +125,17 @@ describe('About timeline', () => {
     expect(pair.getAttribute('data-collage')).toBe('pair');
     expect([...pair.querySelectorAll('.collage-tiles > img')].map((img) => img.getAttribute('src'))).toEqual(['magic.webp', 'change.webp']);
     expect(pair.querySelector('.collage-lead')).toBeNull();
-    // A landscape lead keeps its tile underneath.
-    const stacked = collage('Discovered coding on freeCodeCamp');
-    expect(stacked.getAttribute('data-collage')).toBe('');
-    expect(stacked.querySelector('.collage-lead')).not.toBeNull();
-    expect(stacked.querySelectorAll('.collage-tiles > img')).toHaveLength(1);
+    expect(collage('Commit Your Code').getAttribute('data-collage')).toBe('');
+  });
+
+  it('sets certificates in two rows, each certificate beside a photo', () => {
+    render(<Timeline />);
+    const card = screen.getByRole('heading', { level: 3, name: 'Discovered coding on freeCodeCamp' }).closest('[data-card]');
+    const collage = card.querySelector('[data-collage]');
+    expect(collage.getAttribute('data-collage')).toBe('certs');
+    const rows = [...collage.querySelectorAll('.collage-tiles')].map((row) => [...row.children].map((img) => img.getAttribute('alt')));
+    const alts = timeline.find((e) => e.label === 'Discovered coding on freeCodeCamp').images.map((i) => i.alt);
+    expect(rows).toEqual([alts.slice(0, 2), alts.slice(2)]);
   });
 
   it('lays the photos with a cut-out out as a grid, the landscape one double wide', () => {

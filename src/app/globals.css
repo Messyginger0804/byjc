@@ -933,15 +933,13 @@ code[data-line-numbers-max-digits='3']>[data-line]::before { @apply w-12; }
 .article-prose pre span[style*="color:#6A737D" i] { color: #8b949e !important; }
 
 /* ---------- About collages (src/components/About/Timeline.js) ---------- */
-[data-collage] { isolation: isolate; display: flex; width: 100%; flex-direction: column; align-items: center; padding: 0.25rem; --row: 7rem; }
-[data-collage="dense"] { --row: 4.75rem; }
+[data-collage] { isolation: isolate; display: flex; width: 100%; flex-direction: column; align-items: center; padding: 0.25rem; --row: 4.75rem; }
 /* Tiles directly under the lead overlap its lower edge. */
 [data-collage] > .collage-tiles { position: relative; z-index: 10; width: 100%; margin-top: -0.25rem; padding-inline: 0.25rem; }
 .collage-tiles { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 0.375rem; }
 /* --r is the width to height ratio of the photo, set inline. Tiles carry no class of their own. */
-.collage-lead, .collage-tiles > *, .collage-cut { position: relative; display: block; min-width: 0; }
+.collage-lead, .collage-tiles > *, .collage-cut { position: relative; min-width: 0; }
 .collage-lead, .collage-tiles > * {
-  height: auto;
   aspect-ratio: var(--r);
   object-fit: cover;
   border: 2px solid #fff;
@@ -952,28 +950,29 @@ code[data-line-numbers-max-digits='3']>[data-line]::before { @apply w-12; }
 .dark :is(.collage-lead, .collage-tiles > *) { border-color: rgb(255 255 255 / 0.15); background: var(--color-ink-2); }
 .collage-lead { width: min(100%, calc(var(--r) * 26rem), var(--w)); }
 .collage-tiles > * { --r: 0.75; flex: var(--r) 1 calc(var(--row) * var(--r)); max-width: calc(var(--row) * var(--r) * 1.6); }
-.collage-lead { rotate: -1deg; }
 .collage-tiles > :nth-child(4n + 1) { rotate: -2deg; }
 .collage-tiles > :nth-child(4n + 2) { rotate: 1deg; }
 .collage-tiles > :nth-child(4n + 3) { rotate: 2deg; }
-.collage-tiles > :nth-child(4n) { rotate: -1deg; }
+.collage-lead, .collage-tiles > :nth-child(4n) { rotate: -1deg; }
 @media (min-width: 40rem) {
-  [data-collage] { --row: 9rem; }
-  [data-collage="dense"] { --row: 6.5rem; }
+  [data-collage] { --row: 6.5rem; }
   [data-collage] > .collage-tiles { margin-top: -0.5rem; padding-inline: 0.5rem; }
   .collage-tiles { gap: 0.5rem; }
   .collage-lead, .collage-tiles > * { border-width: 4px; border-radius: 1rem; }
 }
 /* Two portraits side by side, overlapping; they shrink to fit instead of wrapping. */
-[data-collage="pair"] { --row: 20rem; }
 [data-collage="pair"] > .collage-tiles { flex-wrap: nowrap; gap: 0; }
 /* The percentage width lets them shrink: without it their own width would stretch the card on a phone. */
-[data-collage="pair"] > .collage-tiles > * { flex: 1; width: 50%; max-width: calc(var(--row) * var(--r)); }
+[data-collage="pair"] > .collage-tiles > * { flex: 1; width: 50%; max-width: calc(20rem * var(--r)); }
 [data-collage="pair"] img + img { margin-left: -0.75rem; }
+/* Certificate rows: widths in proportion to --r, so a row is one height and nothing is cropped. The percentage width is
+   for the same reason as the pair's. */
+[data-collage="certs"] > .collage-tiles { margin: 0 0 0.5rem; padding: 0; }
+[data-collage="certs"] img { flex: var(--r) 1 0; width: 50%; max-width: none; object-fit: contain; }
 /* The grid for a collage with a cut-out. --pad follows the card's padding. */
 [data-collage="mosaic"] { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 0.375rem; padding: 0; --pad: 1.25rem; }
 [data-collage="mosaic"] > .collage-tiles { display: contents; }
-[data-collage="mosaic"] :is(.collage-lead, .collage-tiles > *) { width: 100%; max-width: none; aspect-ratio: 0.75; }
+[data-collage="mosaic"] img { width: 100%; max-width: none; aspect-ratio: 0.75; }
 [data-collage="mosaic"] > .collage-lead { grid-area: span 2 / span 2; }
 [data-collage="mosaic"] .wide { grid-column: span 2; aspect-ratio: 1.5; }
 [data-cutouts] { position: relative; align-self: stretch; grid-area: 5 / 2 / 7 / 4; }

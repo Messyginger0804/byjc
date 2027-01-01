@@ -14,6 +14,8 @@ function Chips({ items, label }) {
 // Anything taller than 3:4 is trimmed to it, so one tall photo cannot tower over its row.
 const ratioOf = ({ src }) => Math.round(Math.max(src.width / src.height || 1, 0.75) * 1000) / 1000;
 
+// No width or height on framed photos: globals.css gives each its box (aspect-ratio and width) before it loads, and the
+// two attributes would be written twice per photo. The cut-out keeps them.
 // A plain <img>, not next/image: that is a client component, so each use would also be written into the page data, with
 // a srcset of seven widths. These files are already sized for the page. Frame, size, tilt and hover are CSS under
 // "About collages" in globals.css, because utilities and wrappers would repeat per photo.
@@ -21,7 +23,7 @@ function Photo({ image, className, style }) {
     const { src, alt, position } = image;
     return (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src.src ?? src} width={src.width} height={src.height} alt={alt} loading="lazy" decoding="async" {...(className && { className })} {...((style || position) && { style: position ? { ...style, objectPosition: position } : style })} />
+        <img src={src.src ?? src} {...(image.cutout && { width: src.width, height: src.height })} alt={alt} loading="lazy" decoding="async" {...(className && { className })} {...((style || position) && { style: position ? { ...style, objectPosition: position } : style })} />
     );
 }
 
@@ -51,9 +53,18 @@ function Collage({ images }) {
             </div>
         );
     }
+    // Certificates must show whole: rows of one certificate and one photo, each row one height.
+    if (lead.certificate) {
+        return (
+            <div data-collage="certs">
+                <Tiles images={images.slice(0, 2)} />
+                <Tiles images={images.slice(2)} />
+            </div>
+        );
+    }
     const framed = others.filter((image) => !image.cutout);
     const cutouts = others.filter((image) => image.cutout);
-    const size = cutouts.length > 0 ? "mosaic" : framed.length > 3 ? "dense" : "";
+    const size = cutouts.length > 0 ? "mosaic" : "";
     return (
         // Box and layout are CSS on data-collage, for the same reason as Photo.
         <div data-collage={size}>
@@ -104,7 +115,7 @@ function Entries({ entries }) {
                 {entries.map((entry) => (
                     <Reveal as="li" key={entry.org ?? entry.label} className="relative pl-6 sm:pl-8 md:pl-14">
                         <span aria-hidden="true" className="timeline-dot" />
-                        <div data-card className={`glass-card rounded-3xl p-5 sm:p-6 md:p-10 ${entry.images?.some((image) => image.cutout) ? "overflow-hidden " : ""}${entry.images ? `grid items-start gap-8 ${entry.images.some((image) => image.cutout) ? "lg:grid-cols-[1fr_2fr]" : "lg:grid-cols-2"}` : entry.logo ? "grid items-center gap-8 lg:grid-cols-[1fr_18rem]" : ""}`}>
+                        <div data-card className={`glass-card rounded-3xl p-5 sm:p-6 md:p-10 ${entry.images?.some((image) => image.cutout) ? "overflow-hidden " : ""}${entry.images ? `grid items-start gap-8 ${entry.images.some((image) => image.cutout || image.certificate) ? "lg:grid-cols-[1fr_2fr]" : "lg:grid-cols-2"}` : entry.logo ? "grid items-center gap-8 lg:grid-cols-[1fr_18rem]" : ""}`}>
                             <div>
                                 {entry.period && <p className="eyebrow">{entry.period}</p>}
                                 <h3 className="display-md mt-2 text-balance">{entry.org ?? entry.label}</h3>

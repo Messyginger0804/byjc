@@ -12,7 +12,9 @@ import aldiCar from "@/assets/images/timeline/aldi-car.webp";
 import aldiBackroom from "@/assets/images/timeline/aldi-backroom.webp";
 import samsungFloor from "@/assets/images/timeline/samsung-floor.webp";
 import samsungTeam from "@/assets/images/timeline/samsung-team.webp";
-import freecodecamp from "@/assets/images/timeline/freecodecamp.webp";
+import utdCertificate from "@/assets/images/timeline/utd-certificate.webp";
+import fccCertificate from "@/assets/images/timeline/freecodecamp-certificate.webp";
+import devTalkSelfie from "@/assets/images/timeline/dev-talk-selfie.webp";
 import terminal from "@/assets/images/timeline/terminal.webp";
 import onixSign from "@/assets/images/timeline/onix-sign.webp";
 import craftCap from "@/assets/images/timeline/craft-cap.webp";
@@ -38,7 +40,8 @@ import stickerMagic from "@/assets/images/timeline/iserviceweb-sticker-magic.web
 import stickerChange from "@/assets/images/timeline/iserviceweb-sticker-change.webp";
 import dfwscLogo from "@/assets/images/timeline/dfwsc-logo.webp";
 
-// The first image of a list leads its collage. Optional per image: `position` (CSS object-position, used when a tall
+// The first image of a list leads its collage. `certificate: true` on the first of four lays the collage out as two rows
+// of certificate and photo, nothing cropped. Optional per image: `position` (CSS object-position, used when a tall
 // photo is trimmed) and `cutout` (transparent background, so no frame or rounded corners). Files are served as they are,
 // so size them for the page (docs/context/assets.md).
 // Employer dates live in resumeData.js only. A renamed company fails loudly instead of rendering no date.
@@ -81,9 +84,11 @@ export const timeline = [
     {
         chapter: "before-code",
         label: "Discovered coding on freeCodeCamp",
-        text: "I found freeCodeCamp, started building things, and didn’t want to stop. I earned its Responsive Web Design certificate in January 2024. I showed up with a manager’s habits and a beginner’s commit history.",
+        text: "I found freeCodeCamp, started building things, and didn’t want to stop. I finished the full-stack web development bootcamp at UT Dallas in February 2023 and earned freeCodeCamp’s Responsive Web Design certificate in January 2024. I showed up with a manager’s habits and a beginner’s commit history.",
         images: [
-            { src: freecodecamp, alt: "The freeCodeCamp logo in white on a dark background" },
+            { src: utdCertificate, alt: "Certificate from The University of Texas at Dallas awarded to Jeremy Ashley for completing the Full-Stack Web Development Bootcamp", certificate: true },
+            { src: devTalkSelfie, alt: "Thumbs-up selfie with a laptop at a developer talk, a speaker at a podium behind" },
+            { src: fccCertificate, alt: "freeCodeCamp Responsive Web Design certificate awarded to Jeremy Ashley, January 9, 2024" },
             { src: terminal, alt: "A monitor showing a Linux terminal with a list of disks" },
         ],
     },
