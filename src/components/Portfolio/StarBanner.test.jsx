@@ -11,11 +11,13 @@ let requested; // how many frames have been asked for
 let media; // the reduced-motion query
 let onScreen;
 
-/** Runs `count` frames 16 ms apart. */
+/** The longest step the strip takes in one frame: waiting with it costs the fewest frames. */
+const LONG = 50;
+/** Runs `count` frames `ms` apart. */
 let now = 0;
-const run = (count) => act(() => {
+const run = (count, ms = 16) => act(() => {
   for (let i = 0; i < count; i += 1) {
-    now += 16;
+    now += ms;
     const due = [...frames.values()];
     frames.clear();
     due.forEach((callback) => callback(now));
@@ -37,6 +39,9 @@ beforeEach(() => {
   requested = 0;
   vi.stubGlobal('requestAnimationFrame', (callback) => { requested += 1; frames.set(requested, callback); return requested; });
   vi.stubGlobal('cancelAnimationFrame', (id) => frames.delete(id));
+  // Idle at once: without this the component waits 200 ms of real time in every test.
+  vi.stubGlobal('requestIdleCallback', (callback) => window.setTimeout(callback, 0));
+  vi.stubGlobal('cancelIdleCallback', (id) => window.clearTimeout(id));
   const listeners = new Set();
   media = {
     matches: false,
@@ -65,7 +70,9 @@ afterEach(() => {
 async function start() {
   const view = render(<StrictMode><StarBanner insights={FACTS} /></StrictMode>);
   await waitFor(() => expect(pause()).toBeTruthy(), { timeout: 3000 });
-  await run(120);
+  // The buttons show one step before the strip starts: frames run before that would move nothing.
+  await waitFor(() => expect(frames.size).toBe(1), { timeout: 3000 });
+  await run(40, LONG);
   return view;
 }
 
@@ -85,14 +92,15 @@ describe('StarBanner', () => {
   });
 
   it('floats some facts, keeps all of them in the list and swaps them over time', async () => {
+    HTMLCanvasElement.prototype.getContext.mockReturnValue(null); // the drawing is not looked at, and is most of a frame
     const { container } = await start();
     expect(screen.getByRole('region', { name: 'Highlights' }).hasAttribute('data-live')).toBe(true);
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(FACTS);
     expect(container.querySelectorAll('li [tabindex], li[tabindex]').length).toBe(0);
     expect(shown(container).length).toBeGreaterThanOrEqual(5);
     const seen = new Set();
-    for (let i = 0; i < 40; i += 1) {
-      await run(60);
+    for (let i = 0; i < 40 && seen.size < FACTS.length; i += 1) {
+      await run(20, LONG);
       shown(container).forEach((li) => seen.add(li.textContent));
     }
     expect([...seen].sort()).toEqual([...FACTS].sort());
@@ -108,8 +116,9 @@ describe('StarBanner', () => {
     await run(60);
     expect(shown(container).length).toBeGreaterThanOrEqual(5);
     let seen = false;
-    for (let i = 0; i < 90 && !seen; i += 1) {
-      await run(60);
+    // Looks every 0.4 s: a fact that room was made for can leave again after 0.65 s.
+    for (let i = 0; i < 60 && !seen; i += 1) {
+      await run(8, LONG);
       seen = shown(container).some((li) => li.textContent === 'Two');
     }
     expect(seen).toBe(true);
@@ -177,7 +186,7 @@ describe('StarBanner', () => {
     const { container } = await start();
     let trek;
     for (let i = 0; i < 60 && !trek; i += 1) {
-      await run(60);
+      await run(20, LONG);
       trek = shown(container).find((li) => li.textContent === 'Star Trek Fan');
     }
     const [x, y] = at(trek);
@@ -201,6 +210,7 @@ describe('StarBanner', () => {
   });
 
   it('follows a change of the reduced motion setting, and cleans up', async () => {
+    vi.stubGlobal('requestIdleCallback', undefined); // as in Safari
     const { container, unmount } = await start();
     act(() => media.set(true));
     expect(frames.size).toBe(0);

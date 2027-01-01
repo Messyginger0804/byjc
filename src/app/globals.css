@@ -261,7 +261,7 @@ html {
 .star-facts li:nth-child(3n) { --c: 214 158 20; }
 .dark .star-facts li { background: linear-gradient(#262a3ef0, #151824d9); box-shadow: 0 0 16px -2px rgb(var(--c) / 0.7), inset 0 1px #ffffff26; color: #f1f2f7; }
 .star-strip[data-live] .star-facts { position: static; display: block; overflow: visible; padding: 0; }
-.star-strip[data-live] li { position: absolute; top: 0; left: 0; width: max-content; max-width: min(13rem, 56vw); white-space: normal; text-wrap: balance; opacity: 0; pointer-events: none; will-change: transform; touch-action: pan-y; cursor: grab; user-select: none; }
+.star-strip[data-live] li { position: absolute; top: 0; left: 0; width: max-content; max-width: min(13rem, 56vw); white-space: normal; text-wrap: balance; opacity: 0; pointer-events: none; will-change: transform; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
 @media (min-width: 640px) {
   .star-strip { height: 7rem; }
   .star-facts li { font-size: 0.875rem; padding: 0.4rem 0.9rem; }

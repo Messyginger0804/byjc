@@ -75,8 +75,9 @@ gravity over a starfield.
   setting starts or removes it.
 - The frame loop stops while paused, offscreen or in a hidden tab. Theme, resize and font changes redraw once.
 - The height is fixed (6rem, from 640 px 7rem) so that nothing shifts. Bubbles keep clear of the buttons' width.
-- 3 to 7 float at once (`capacity`); the oldest gives way every 3.5 s. A wide fact with no room lets narrower ones go
-  first for four turns, then room is made for it.
+- `capacity` only caps how many float at once (3 to 7, by width); what fits decides the number. On phones it is 1 to 3,
+  fewer while a long fact is up. The oldest gives way every 3.5 s. A wide fact with no room lets narrower ones go
+  first for four turns, then room is made for it; it can then give way again in under a second.
 - Popping the fact that says "Star Trek" starts the warp.
 - Its styles are `.star-*` in `globals.css`. The total CSS is close to the `w8.json` limit: keep additions small.
 - `hero.spec.js` looks for its canvas inside `main`, because this strip has one too.
