@@ -11,8 +11,10 @@
  * @param {React.ReactNode} props.children
  */
 export default function Reveal({ as: Tag = 'div', delay = 0, y = 24, className, style, children, ...rest }) {
+  const entrance = entranceStyle({ delay, y }, style);
+  // No `style` prop at all when there is nothing to set: an undefined one is still written into the page data.
   return (
-    <Tag className={className} data-reveal="" style={entranceStyle({ delay, y }, style)} {...rest}>
+    <Tag className={className} data-reveal="" {...(entrance && { style: entrance })} {...rest}>
       {children}
     </Tag>
   );

@@ -931,3 +931,69 @@ code[data-line-numbers-max-digits='3']>[data-line]::before { @apply w-12; }
 
 /* Code comments: github-dark's #6A737D is 3.05:1 on the #24292e block; #8b949e is 4.77:1. */
 .article-prose pre span[style*="color:#6A737D" i] { color: #8b949e !important; }
+
+/* ---------- About collages (src/components/About/Timeline.js) ---------- */
+[data-collage] { isolation: isolate; display: flex; width: 100%; flex-direction: column; align-items: center; padding: 0.25rem; --row: 7rem; }
+[data-collage="dense"] { --row: 4.75rem; }
+/* Tiles directly under the lead overlap its lower edge. */
+[data-collage] > .collage-tiles { position: relative; z-index: 10; width: 100%; margin-top: -0.25rem; padding-inline: 0.25rem; }
+.collage-tiles { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 0.375rem; }
+/* --r is the width to height ratio of the photo, set inline. Tiles carry no class of their own. */
+.collage-lead, .collage-tiles > *, .collage-cut { position: relative; display: block; min-width: 0; }
+.collage-lead, .collage-tiles > * {
+  height: auto;
+  aspect-ratio: var(--r);
+  object-fit: cover;
+  border: 2px solid #fff;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.dark :is(.collage-lead, .collage-tiles > *) { border-color: rgb(255 255 255 / 0.15); background: var(--color-ink-2); }
+.collage-lead { width: min(100%, calc(var(--r) * 26rem), var(--w)); }
+.collage-tiles > * { --r: 0.75; flex: var(--r) 1 calc(var(--row) * var(--r)); max-width: calc(var(--row) * var(--r) * 1.6); }
+.collage-lead { rotate: -1deg; }
+.collage-tiles > :nth-child(4n + 1) { rotate: -2deg; }
+.collage-tiles > :nth-child(4n + 2) { rotate: 1deg; }
+.collage-tiles > :nth-child(4n + 3) { rotate: 2deg; }
+.collage-tiles > :nth-child(4n) { rotate: -1deg; }
+@media (min-width: 40rem) {
+  [data-collage] { --row: 9rem; }
+  [data-collage="dense"] { --row: 6.5rem; }
+  [data-collage] > .collage-tiles { margin-top: -0.5rem; padding-inline: 0.5rem; }
+  .collage-tiles { gap: 0.5rem; }
+  .collage-lead, .collage-tiles > * { border-width: 4px; border-radius: 1rem; }
+}
+/* Two portraits side by side, overlapping; they shrink to fit instead of wrapping. */
+[data-collage="pair"] { --row: 20rem; }
+[data-collage="pair"] > .collage-tiles { flex-wrap: nowrap; gap: 0; }
+/* The percentage width lets them shrink: without it their own width would stretch the card on a phone. */
+[data-collage="pair"] > .collage-tiles > * { flex: 1; width: 50%; max-width: calc(var(--row) * var(--r)); }
+[data-collage="pair"] img + img { margin-left: -0.75rem; }
+/* The grid for a collage with a cut-out. --pad follows the card's padding. */
+[data-collage="mosaic"] { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 0.375rem; padding: 0; --pad: 1.25rem; }
+[data-collage="mosaic"] > .collage-tiles { display: contents; }
+[data-collage="mosaic"] :is(.collage-lead, .collage-tiles > *) { width: 100%; max-width: none; aspect-ratio: 0.75; }
+[data-collage="mosaic"] > .collage-lead { grid-area: span 2 / span 2; }
+[data-collage="mosaic"] .wide { grid-column: span 2; aspect-ratio: 1.5; }
+[data-cutouts] { position: relative; align-self: stretch; grid-area: 5 / 2 / 7 / 4; }
+[data-cutouts] > .collage-cut { position: absolute; max-width: none; width: calc(100% + var(--pad)); height: calc(100% + var(--pad)); object-fit: contain; object-position: right bottom; }
+@media (min-width: 40rem) {
+  [data-collage="mosaic"] { grid-template-columns: repeat(6, 1fr); gap: 0.5rem; --pad: 1.5rem; }
+  [data-cutouts] { grid-area: 2 / 5 / 4 / 7; }
+}
+@media (min-width: 48rem) {
+  [data-collage="mosaic"] { --pad: 2.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collage-lead, .collage-tiles > *, .collage-cut { transition: scale 0.3s cubic-bezier(0.4, 0, 0.2, 1), rotate 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .collage-lead:hover, .collage-tiles > :nth-child(n):hover { z-index: 20; rotate: 0deg; scale: 1.05; }
+}
+
+/* Repeated on /about: one short class keeps the static document under its size budget. */
+@layer components {
+  .chips > li { @apply rounded-full glass px-3 py-1 text-sm font-semibold; }
+  .timeline-dot { @apply absolute -left-[5px] md:left-[6px] top-3 h-[11px] w-[11px] rounded-full bg-signal ring-4 ring-paper dark:ring-ink shadow-glow; }
+}

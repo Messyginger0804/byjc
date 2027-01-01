@@ -78,3 +78,8 @@ again from the Fontsource package named in `src/app/fonts/README.md` and cut it 
 ## Code-only art
 
 `src/assets/images/` holds WebP versions of art that only code imports. The PNG originals stay in `public/`.
+
+The About collages are in `src/assets/images/timeline/` (WebP, under the same 300,000 bytes and 1920 px). They are served
+as they are, with no resizing: tiles are about twice their drawn width (190 to 580 px), leads at most 1200 px.
+`dsd-collage` and `cyc-collage` are 824 px copies of `dsd2.webp` and `cyc.webp` (quality 90, worst channel 0.97). The DFW logo
+there is a raster on purpose: its source SVG holds live text, which would render in whatever font the visitor has.
