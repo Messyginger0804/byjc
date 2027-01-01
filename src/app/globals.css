@@ -206,10 +206,6 @@ html {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to   { transform: translate3d(8vmax, -10vmax, 0) scale(1.2); }
 }
-@keyframes marquee {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-50%, 0, 0); }
-}
 
 /* ---------- Above-the-fold hero reveal (pure CSS, runs pre-hydration, <= 600ms) ----------
    Usage:
@@ -246,43 +242,36 @@ html {
 }
 .gradient-flow { animation: gradient-flow 8s linear infinite; }
 
-/* Marquee (InsightBanner): glass/gradient band, scroller masked at both edges, pause pill sits over the right fade. */
-.ticker-band {
+/* Star strip (StarBanner): a glass/gradient band with floating pills. Before starStrip.js runs, a static row. */
+.star-strip {
   background-color: rgb(255 255 255 / 0.6);
   background-image: linear-gradient(90deg, rgb(53 104 189 / 0.12), rgb(139 92 246 / 0.12) 50%, rgb(255 219 77 / 0.22));
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
   backdrop-filter: blur(16px) saturate(1.3);
-  --ticker-reserve: 3.5rem;
 }
-.dark .ticker-band {
+.dark .star-strip {
   background-color: rgb(18 20 28 / 0.7);
   background-image: linear-gradient(90deg, rgb(107 155 255 / 0.14), rgb(139 92 246 / 0.16) 50%, rgb(255 219 77 / 0.08));
 }
-@media (min-width: 640px) { .ticker-band { --ticker-reserve: 12rem; } }
-.ticker-band::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%);
-  background-size: 250% 100%;
-  background-position: 120% 0;
-  animation: ticker-sheen 9s ease-in-out infinite;
+.star-strip { position: relative; height: 6rem; overflow: hidden; border-block: 1px solid rgb(128 128 160 / 0.22); }
+.star-strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.star-facts { position: relative; display: flex; gap: 0.75rem; align-items: center; height: 100%; overflow-x: auto; padding-inline: 1rem; }
+.star-facts li { --c: 53 104 189; flex: none; white-space: nowrap; padding: 0.25rem 0.75rem; border: 1px solid rgb(var(--c) / 0.4); border-radius: 2rem; background: linear-gradient(#ffffffed, #ffffffbd); box-shadow: 0 0 14px -2px rgb(var(--c) / 0.45), inset 0 1px #fff; font: 600 0.75rem/1.2 var(--font-sg), sans-serif; text-align: center; }
+.star-facts li:nth-child(3n + 2) { --c: 139 92 246; }
+.star-facts li:nth-child(3n) { --c: 214 158 20; }
+.dark .star-facts li { background: linear-gradient(#262a3ef0, #151824d9); box-shadow: 0 0 16px -2px rgb(var(--c) / 0.7), inset 0 1px #ffffff26; color: #f1f2f7; }
+.star-strip[data-live] .star-facts { position: static; display: block; overflow: visible; padding: 0; }
+.star-strip[data-live] li { position: absolute; top: 0; left: 0; width: max-content; max-width: min(13rem, 56vw); white-space: normal; text-wrap: balance; opacity: 0; pointer-events: none; will-change: transform; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
+@media (min-width: 640px) {
+  .star-strip { height: 7rem; }
+  .star-facts li { font-size: 0.875rem; padding: 0.4rem 0.9rem; }
+  .star-strip[data-live] li { max-width: 26rem; }
 }
-.dark .ticker-band::before { background-image: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.07) 50%, transparent 65%); }
-@keyframes ticker-sheen { 0% { background-position: 120% 0; } 60%, 100% { background-position: -20% 0; } }
-/* The diamond is drawn here: as an element it would be in every page's HTML and data for each item. */
-.ticker-item { display: flex; align-items: center; padding-left: 1.5rem; }
-.ticker-item::after { content: ""; flex: none; width: 0.5rem; height: 0.5rem; margin-left: 1.5rem; rotate: 45deg; border-radius: 2px; background: var(--gradient-signal); }
-.ticker-mask {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 calc(100% - var(--ticker-reserve) - 4rem), transparent calc(100% - var(--ticker-reserve) + 0.5rem));
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 calc(100% - var(--ticker-reserve) - 4rem), transparent calc(100% - var(--ticker-reserve) + 0.5rem));
+@media (prefers-reduced-motion: reduce) {
+  .star-strip { height: auto; }
+  .star-facts { flex-wrap: wrap; justify-content: center; padding-block: 0.75rem; }
+  .star-facts li { white-space: normal; }
 }
-.marquee-track { animation: marquee 75s linear infinite; width: max-content; }
-.ticker-band:hover:not([data-resumed]) .marquee-track,
-.ticker-band[data-paused] .marquee-track,
-.ticker-band:hover:not([data-resumed])::before,
-.ticker-band[data-paused]::before { animation-play-state: paused; }
 
 /* ---------- BrandTile hover (ClientStrip) ----------
    Base: focus-visible / press = gentle glow + lift, no tilt. Fine pointer + motion allowed adds spotlight, glare, 3D lift. */
@@ -346,12 +335,8 @@ html {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .atmosphere-blob,
-  .marquee-track,
-  .ticker-band::before,
   .brand-glow,
   .gradient-flow { animation: none !important; }
-  .ticker-mask { -webkit-mask-image: none; mask-image: none; }
-  .marquee-track { width: 100%; }
   .reveal-up,
   .reveal-line-inner { animation: none !important; opacity: 1; transform: none; }
   .glass-card { transition: none; }
@@ -784,17 +769,17 @@ code[data-line-numbers-max-digits='3']>[data-line]::before { @apply w-12; }
   }
   @media (prefers-reduced-motion: no-preference) {
     /* From the cover reaching the top of the screen until it has left. Its box clips, so view() would follow the box
-       and not the page: these are its place under header and ticker and its height (blogs/[slug]/page.js). */
+       and not the page: these are its place under header and highlights strip and its height (blogs/[slug]/page.js). */
     .parallax-media {
-      --top: 8.125rem;
+      --top: 11.5rem;
       animation: parallax linear both;
       animation-timeline: scroll(root);
       animation-range: var(--top) calc(var(--top) + max(70vh, 26rem));
     }
   }
 }
-@media (min-width: 640px) { .parallax-media { --top: 8.5625rem; } }
-@media (min-width: 768px) { .parallax-media { --top: 10.0625rem; } }
+@media (min-width: 640px) { .parallax-media { --top: 12.5rem; } }
+@media (min-width: 768px) { .parallax-media { --top: 14rem; } }
 
 /* ---------- Services bento ---------- */
 .svc-vis-pane {
@@ -931,3 +916,68 @@ code[data-line-numbers-max-digits='3']>[data-line]::before { @apply w-12; }
 
 /* Code comments: github-dark's #6A737D is 3.05:1 on the #24292e block; #8b949e is 4.77:1. */
 .article-prose pre span[style*="color:#6A737D" i] { color: #8b949e !important; }
+
+/* ---------- About collages (src/components/About/Timeline.js) ---------- */
+[data-collage] { isolation: isolate; display: flex; width: 100%; flex-direction: column; align-items: center; padding: 0.25rem; --row: 4.75rem; }
+/* Tiles directly under the lead overlap its lower edge. */
+[data-collage] > .collage-tiles { position: relative; z-index: 10; width: 100%; margin-top: -0.25rem; padding-inline: 0.25rem; }
+.collage-tiles { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 0.375rem; }
+/* --r is the width to height ratio of the photo, set inline. Tiles carry no class of their own. */
+.collage-lead, .collage-tiles > *, .collage-cut { position: relative; min-width: 0; }
+.collage-lead, .collage-tiles > * {
+  aspect-ratio: var(--r);
+  object-fit: cover;
+  border: 2px solid #fff;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.dark :is(.collage-lead, .collage-tiles > *) { border-color: rgb(255 255 255 / 0.15); background: var(--color-ink-2); }
+.collage-lead { width: min(100%, calc(var(--r) * 26rem), var(--w)); }
+.collage-tiles > * { --r: 0.75; flex: var(--r) 1 calc(var(--row) * var(--r)); max-width: calc(var(--row) * var(--r) * 1.6); }
+.collage-tiles > :nth-child(4n + 1) { rotate: -2deg; }
+.collage-tiles > :nth-child(4n + 2) { rotate: 1deg; }
+.collage-tiles > :nth-child(4n + 3) { rotate: 2deg; }
+.collage-lead, .collage-tiles > :nth-child(4n) { rotate: -1deg; }
+@media (min-width: 40rem) {
+  [data-collage] { --row: 6.5rem; }
+  [data-collage] > .collage-tiles { margin-top: -0.5rem; padding-inline: 0.5rem; }
+  .collage-tiles { gap: 0.5rem; }
+  .collage-lead, .collage-tiles > * { border-width: 4px; border-radius: 1rem; }
+}
+/* Two portraits side by side, overlapping; they shrink to fit instead of wrapping. */
+[data-collage="pair"] > .collage-tiles { flex-wrap: nowrap; gap: 0; }
+/* The percentage width lets them shrink: without it their own width would stretch the card on a phone. */
+[data-collage="pair"] > .collage-tiles > * { flex: 1; width: 50%; max-width: calc(20rem * var(--r)); }
+[data-collage="pair"] img + img { margin-left: -0.75rem; }
+/* Certificate rows: widths in proportion to --r, so a row is one height and nothing is cropped. The percentage width is
+   for the same reason as the pair's. */
+[data-collage="certs"] > .collage-tiles { margin: 0 0 0.5rem; padding: 0; }
+[data-collage="certs"] img { flex: var(--r) 1 0; width: 50%; max-width: none; object-fit: contain; }
+/* The grid for a collage with a cut-out. --pad follows the card's padding. */
+[data-collage="mosaic"] { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 0.375rem; padding: 0; --pad: 1.25rem; }
+[data-collage="mosaic"] > .collage-tiles { display: contents; }
+[data-collage="mosaic"] img { width: 100%; max-width: none; aspect-ratio: 0.75; }
+[data-collage="mosaic"] > .collage-lead { grid-area: span 2 / span 2; }
+[data-collage="mosaic"] .wide { grid-column: span 2; aspect-ratio: 1.5; }
+[data-cutouts] { position: relative; align-self: stretch; grid-area: 5 / 2 / 7 / 4; }
+[data-cutouts] > .collage-cut { position: absolute; max-width: none; width: calc(100% + var(--pad)); height: calc(100% + var(--pad)); object-fit: contain; object-position: right bottom; }
+@media (min-width: 40rem) {
+  [data-collage="mosaic"] { grid-template-columns: repeat(6, 1fr); gap: 0.5rem; --pad: 1.5rem; }
+  [data-cutouts] { grid-area: 2 / 5 / 4 / 7; }
+}
+@media (min-width: 48rem) {
+  [data-collage="mosaic"] { --pad: 2.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collage-lead, .collage-tiles > *, .collage-cut { transition: scale 0.3s cubic-bezier(0.4, 0, 0.2, 1), rotate 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .collage-lead:hover, .collage-tiles > :nth-child(n):hover { z-index: 20; rotate: 0deg; scale: 1.05; }
+}
+
+/* Repeated on /about: one short class keeps the static document under its size budget. */
+@layer components {
+  .chips > li { @apply rounded-full glass px-3 py-1 text-sm font-semibold; }
+  .timeline-dot { @apply absolute -left-[5px] md:left-[6px] top-3 h-[11px] w-[11px] rounded-full bg-signal ring-4 ring-paper dark:ring-ink shadow-glow; }
+}
