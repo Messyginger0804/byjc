@@ -206,10 +206,6 @@ html {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to   { transform: translate3d(8vmax, -10vmax, 0) scale(1.2); }
 }
-@keyframes marquee {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-50%, 0, 0); }
-}
 
 /* ---------- Above-the-fold hero reveal (pure CSS, runs pre-hydration, <= 600ms) ----------
    Usage:
@@ -246,43 +242,36 @@ html {
 }
 .gradient-flow { animation: gradient-flow 8s linear infinite; }
 
-/* Marquee (InsightBanner): glass/gradient band, scroller masked at both edges, pause pill sits over the right fade. */
-.ticker-band {
+/* Star strip (StarBanner): a glass/gradient band with floating pills. Before starStrip.js runs, a static row. */
+.star-strip {
   background-color: rgb(255 255 255 / 0.6);
   background-image: linear-gradient(90deg, rgb(53 104 189 / 0.12), rgb(139 92 246 / 0.12) 50%, rgb(255 219 77 / 0.22));
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
   backdrop-filter: blur(16px) saturate(1.3);
-  --ticker-reserve: 3.5rem;
 }
-.dark .ticker-band {
+.dark .star-strip {
   background-color: rgb(18 20 28 / 0.7);
   background-image: linear-gradient(90deg, rgb(107 155 255 / 0.14), rgb(139 92 246 / 0.16) 50%, rgb(255 219 77 / 0.08));
 }
-@media (min-width: 640px) { .ticker-band { --ticker-reserve: 12rem; } }
-.ticker-band::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%);
-  background-size: 250% 100%;
-  background-position: 120% 0;
-  animation: ticker-sheen 9s ease-in-out infinite;
+.star-strip { position: relative; height: 6rem; overflow: hidden; border-block: 1px solid rgb(128 128 160 / 0.22); }
+.star-strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.star-facts { position: relative; display: flex; gap: 0.75rem; align-items: center; height: 100%; overflow-x: auto; padding-inline: 1rem; }
+.star-facts li { --c: 53 104 189; flex: none; white-space: nowrap; padding: 0.25rem 0.75rem; border: 1px solid rgb(var(--c) / 0.4); border-radius: 2rem; background: linear-gradient(#ffffffed, #ffffffbd); box-shadow: 0 0 14px -2px rgb(var(--c) / 0.45), inset 0 1px #fff; font: 600 0.75rem/1.2 var(--font-sg), sans-serif; text-align: center; }
+.star-facts li:nth-child(3n + 2) { --c: 139 92 246; }
+.star-facts li:nth-child(3n) { --c: 214 158 20; }
+.dark .star-facts li { background: linear-gradient(#262a3ef0, #151824d9); box-shadow: 0 0 16px -2px rgb(var(--c) / 0.7), inset 0 1px #ffffff26; color: #f1f2f7; }
+.star-strip[data-live] .star-facts { position: static; display: block; overflow: visible; padding: 0; }
+.star-strip[data-live] li { position: absolute; top: 0; left: 0; width: max-content; max-width: min(13rem, 56vw); white-space: normal; text-wrap: balance; opacity: 0; pointer-events: none; will-change: transform; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
+@media (min-width: 640px) {
+  .star-strip { height: 7rem; }
+  .star-facts li { font-size: 0.875rem; padding: 0.4rem 0.9rem; }
+  .star-strip[data-live] li { max-width: 26rem; }
 }
-.dark .ticker-band::before { background-image: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.07) 50%, transparent 65%); }
-@keyframes ticker-sheen { 0% { background-position: 120% 0; } 60%, 100% { background-position: -20% 0; } }
-/* The diamond is drawn here: as an element it would be in every page's HTML and data for each item. */
-.ticker-item { display: flex; align-items: center; padding-left: 1.5rem; }
-.ticker-item::after { content: ""; flex: none; width: 0.5rem; height: 0.5rem; margin-left: 1.5rem; rotate: 45deg; border-radius: 2px; background: var(--gradient-signal); }
-.ticker-mask {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 calc(100% - var(--ticker-reserve) - 4rem), transparent calc(100% - var(--ticker-reserve) + 0.5rem));
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 calc(100% - var(--ticker-reserve) - 4rem), transparent calc(100% - var(--ticker-reserve) + 0.5rem));
+@media (prefers-reduced-motion: reduce) {
+  .star-strip { height: auto; }
+  .star-facts { flex-wrap: wrap; justify-content: center; padding-block: 0.75rem; }
+  .star-facts li { white-space: normal; }
 }
-.marquee-track { animation: marquee 75s linear infinite; width: max-content; }
-.ticker-band:hover:not([data-resumed]) .marquee-track,
-.ticker-band[data-paused] .marquee-track,
-.ticker-band:hover:not([data-resumed])::before,
-.ticker-band[data-paused]::before { animation-play-state: paused; }
 
 /* ---------- BrandTile hover (ClientStrip) ----------
    Base: focus-visible / press = gentle glow + lift, no tilt. Fine pointer + motion allowed adds spotlight, glare, 3D lift. */
@@ -346,12 +335,8 @@ html {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .atmosphere-blob,
-  .marquee-track,
-  .ticker-band::before,
   .brand-glow,
   .gradient-flow { animation: none !important; }
-  .ticker-mask { -webkit-mask-image: none; mask-image: none; }
-  .marquee-track { width: 100%; }
   .reveal-up,
   .reveal-line-inner { animation: none !important; opacity: 1; transform: none; }
   .glass-card { transition: none; }
@@ -784,17 +769,17 @@ code[data-line-numbers-max-digits='3']>[data-line]::before { @apply w-12; }
   }
   @media (prefers-reduced-motion: no-preference) {
     /* From the cover reaching the top of the screen until it has left. Its box clips, so view() would follow the box
-       and not the page: these are its place under header and ticker and its height (blogs/[slug]/page.js). */
+       and not the page: these are its place under header and highlights strip and its height (blogs/[slug]/page.js). */
     .parallax-media {
-      --top: 8.125rem;
+      --top: 11.5rem;
       animation: parallax linear both;
       animation-timeline: scroll(root);
       animation-range: var(--top) calc(var(--top) + max(70vh, 26rem));
     }
   }
 }
-@media (min-width: 640px) { .parallax-media { --top: 8.5625rem; } }
-@media (min-width: 768px) { .parallax-media { --top: 10.0625rem; } }
+@media (min-width: 640px) { .parallax-media { --top: 12.5rem; } }
+@media (min-width: 768px) { .parallax-media { --top: 14rem; } }
 
 /* ---------- Services bento ---------- */
 .svc-vis-pane {

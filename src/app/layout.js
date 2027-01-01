@@ -5,7 +5,7 @@ import siteMetadata from '@/utils/metaData';
 import Header from '@/components/Header/Header';
 import Footer from '@/components/Footer/Index';
 import { bannerStuff } from '@/data/utilities';
-import InsightBanner from '@/components/Portfolio/InsightBanner';
+import StarBanner from '@/components/Portfolio/StarBanner';
 import FloatingContactButton from '@/components/Contact/FloatingContactButton';
 import MotionProvider from '@/components/Motion/MotionProvider';
 
@@ -106,7 +106,7 @@ export default function RootLayout({ children }) {
         <a href="#main" className="skip-link">Skip to content</a>
         <MotionProvider>
           <Header/>
-          <InsightBanner insights={bannerStuff} />
+          <StarBanner insights={bannerStuff} />
           <main id="main" tabIndex={-1} className="outline-none focus-visible:ring-2 focus-visible:ring-accent dark:focus-visible:ring-accent-bright focus-visible:ring-offset-4 focus-visible:ring-offset-paper dark:focus-visible:ring-offset-ink">
             {children}
           </main>

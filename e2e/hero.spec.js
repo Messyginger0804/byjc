@@ -7,7 +7,8 @@ test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } }); // headl
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const cssOrb = (page) => page.locator('[data-hidden]').first();
-const canvas = (page) => page.locator('canvas');
+// The hero's own: the highlights strip above <main> has a 2D canvas for its stars.
+const canvas = (page) => page.locator('main canvas');
 const frames = (page) => page.evaluate(() => window.__frames.length);
 
 /**

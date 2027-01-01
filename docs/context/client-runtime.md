@@ -18,7 +18,7 @@ used: `scripts/budgets/limits/w8.json` forbids importing `motion`, `react-toasti
 - Page change: `template.js` adds `page-enter` after the first page only, so a first load is not delayed.
 - `ScrollProgress` and `ParallaxMedia` are scroll-driven CSS. The bar has a script fallback; the cover simply stands
   still where `animation-timeline` is missing. The cover's start (`--top` in `.parallax-media`) is the distance from the
-  top of the page to the cover: change it when the height of the header, the ticker or the post page's padding changes.
+  top of the page to the cover: change it when the height of the header, the highlights strip or the post page's padding changes.
 
 ## Head script
 
@@ -56,7 +56,33 @@ the request up only once the route has changed. The `*.pending.test.jsx` files a
 Success and failure appear in the form itself as `role="status"` and `role="alert"`. Tests replace `fetch`; no test may
 send a real message.
 
-## Carousel and ticker
+## Highlights: the star strip
+
+`layout.js` renders `Portfolio/StarBanner` under the header: the facts of `bannerStuff` as pills floating in zero
+gravity over a starfield.
+
+| File (`src/components/Portfolio/`) | Job |
+|---|---|
+| `StarBanner.js` | region, list, canvas, the two buttons; pause state; decides when to load the rest |
+| `starStrip.js` | lazy chunk: frame loop, pointer, which facts float, pausing, cleanup |
+| `starPhysics.js` | capsule collisions, drift, capacity; no DOM |
+| `starField.js` | canvas drawing: stars, warp, pop dust |
+
+- Server HTML holds each fact once, as a static row that scrolls sideways. The script only sets styles and `data-on`
+  on those items, so all facts stay in the accessibility tree; the ones waiting are at opacity 0. No item is focusable:
+  dragging and popping are pointer extras.
+- The chunk is requested when the browser is idle, never with reduced motion (the list wraps instead). A change of the
+  setting starts or removes it.
+- The frame loop stops while paused, offscreen or in a hidden tab. Theme, resize and font changes redraw once.
+- The height is fixed (6rem, from 640 px 7rem) so that nothing shifts. Bubbles keep clear of the buttons' width.
+- `capacity` only caps how many float at once (3 to 7, by width); what fits decides the number. On phones it is 1 to 3,
+  fewer while a long fact is up. The oldest gives way every 3.5 s. A wide fact with no room lets narrower ones go
+  first for four turns, then room is made for it; it can then give way again in under a second.
+- Popping the fact that says "Star Trek" starts the warp.
+- Its styles are `.star-*` in `globals.css`. The total CSS is close to the `w8.json` limit: keep additions small.
+- `hero.spec.js` looks for its canvas inside `main`, because this strip has one too.
+
+## Carousel
 
 - `SlideShow` is a scroll-snap track: swiping is the browser's. Slides other than the current one are `inert`.
   After each change a hidden live region holds all text of the new slide; it is empty until the first change.
@@ -65,11 +91,9 @@ send a real message.
   not sent twice) puts both first slides in the document and saves two script requests, but takes the raw HTML from
   316,955 to 331,826 B, over the 324,676 B limit in `scripts/budgets/limits/w9.json`. Removing `'use client'` as well
   gives 342,949 B.
-- `InsightBanner` is server markup, so each element in it is paid for in the HTML and again in the page data. The
-  diamonds are a CSS pseudo-element for that reason. Its pause button is handled in `features.js`.
 
 ## Checks
 
 `e2e/shell.spec.js` covers entrances, theme, links, header logo, scroll-driven styles, menu, contact dialog, carousel
-and ticker on a production build. Only unit tests cover sending the contact form (`ContactForm.test.jsx`) and the
+and the highlights strip on a production build. Only unit tests cover sending the contact form (`ContactForm.test.jsx`) and the
 script fallback of the progress bar (`ScrollProgress.test.jsx`). `scripts/budgets/limits/w8.json` limits first-load JavaScript per route and the total CSS.

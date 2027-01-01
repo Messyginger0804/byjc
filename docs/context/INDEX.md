@@ -2,7 +2,7 @@
 
 - [app-architecture.md](app-architecture.md) : read when changing a page, API route, admin login, authentication, rate limiting, blog API call, caching of posts or jokes, or debugging a 401, 429 or 503
 - [assets.md](assets.md) : read when adding or re-encoding an image or font, adding a blog cover or its social JPEG, or when the w6 asset budget fails
-- [client-runtime.md](client-runtime.md) : read when changing the layout, header, footer, menu, an entrance or other animation, the theme script, link prefetching, the contact form or dialog, the portfolio carousel or the highlights ticker
+- [client-runtime.md](client-runtime.md) : read when changing the layout, header, footer, menu, an entrance or other animation, the theme script, link prefetching, the contact form or dialog, the portfolio carousel or the highlights strip
 - [content-markup.md](content-markup.md) : read when adding or changing an icon, printing a date, importing an image from code, or when the w9 budget fails
 - [db-migrations.md](db-migrations.md) : read when changing db/schema.js, generating or applying a migration, editing the journal, or debugging database connection or TLS setup
 - [dev-scripts.md](dev-scripts.md) : read when setting up the local stack, running a dev, test or lint command, using a script under scripts/, or adding an environment variable

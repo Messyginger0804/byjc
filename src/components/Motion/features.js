@@ -58,25 +58,6 @@ function revealInView() {
   };
 }
 
-/** The pause button of the InsightBanner. An explicit resume holds until the pointer leaves the band. */
-function pausableTicker() {
-  const band = document.querySelector('.ticker-band');
-  const button = band?.querySelector('button');
-  if (!button) return () => {};
-  const toggle = () => {
-    const paused = band.toggleAttribute('data-paused');
-    band.toggleAttribute('data-resumed', !paused);
-    button.setAttribute('aria-pressed', String(paused));
-  };
-  const leave = () => band.removeAttribute('data-resumed');
-  button.addEventListener('click', toggle);
-  band.addEventListener('pointerleave', leave);
-  return () => {
-    button.removeEventListener('click', toggle);
-    band.removeEventListener('pointerleave', leave);
-  };
-}
-
 /** Moves the ScrollProgress bar in browsers without scroll-driven animations. */
 function scrollProgressFallback() {
   if (window.CSS?.supports?.('animation-timeline: scroll()')) return () => {};
@@ -93,7 +74,7 @@ function scrollProgressFallback() {
 export function startMotion() {
   // The head script (layout.js) shows everything if this does not run in time.
   window.clearTimeout(window.__motionTimer);
-  const parts = [pausableTicker(), scrollProgressFallback()];
+  const parts = [scrollProgressFallback()];
   if ('IntersectionObserver' in window) parts.push(revealInView());
   return () => parts.forEach((stop) => stop());
 }

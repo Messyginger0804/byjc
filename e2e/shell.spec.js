@@ -474,22 +474,80 @@ test('the portfolio carousel works with the arrow keys, the buttons and a swipe'
   await expect(slide).toHaveAttribute('aria-label', /^3 of/);
 });
 
-test('the highlights band has a diamond after every item, and its button pauses it', async ({ page }) => {
-  await page.goto('/about');
-  const band = page.getByRole('region', { name: 'Highlights' });
-  const diamonds = await band.locator('li').evaluateAll((items) => items.map((item) => {
-    const style = getComputedStyle(item, '::after');
-    return [style.width, style.height, style.backgroundImage.startsWith('linear-gradient')].join(' ');
+test.describe('the highlights star strip', () => {
+  /** Counts the animation frames the page asks for, from before its own code runs. */
+  const countFrames = (page) => page.addInitScript(() => {
+    window.__asked = 0;
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => { window.__asked += 1; return request(callback); };
+  });
+  const asked = (page) => page.evaluate(() => window.__asked);
+  const places = (band) => band.locator('li[data-on]').evaluateAll((items) => items.map((li) => {
+    const { x, y } = li.getBoundingClientRect();
+    return `${li.textContent} ${x.toFixed(1)} ${y.toFixed(1)}`;
   }));
-  expect(diamonds.length).toBeGreaterThan(10);
-  expect(new Set(diamonds)).toEqual(new Set(['8px 8px true']));
+  const settle = (page) => page.waitForTimeout(250);
 
-  const track = band.locator('.marquee-track');
-  const button = band.getByRole('button', { name: 'Pause highlights' });
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(track).toHaveCSS('animation-play-state', 'paused');
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'false');
-  await expect(track).toHaveCSS('animation-play-state', 'running');
+  test('the bubbles move, the button really stops them, and nothing is drawn offscreen', async ({ page }) => {
+    await countFrames(page);
+    await page.goto('/privacy-policy');
+    const band = page.getByRole('region', { name: 'Highlights' });
+    await expect(band.getByRole('listitem')).toHaveCount(16);
+    await expect.poll(() => band.locator('li[data-on]').count()).toBeGreaterThanOrEqual(5);
+    const first = await places(band);
+    await page.waitForTimeout(500);
+    expect(await places(band)).not.toEqual(first);
+
+    const button = band.getByRole('button', { name: 'Pause highlights' });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await settle(page);
+    const still = await places(band);
+    const count = await asked(page);
+    await page.waitForTimeout(1000);
+    expect(await places(band)).toEqual(still);
+    expect(await asked(page)).toBe(count);
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => places(band)).not.toEqual(still);
+
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    await expect(band).not.toBeInViewport();
+    await settle(page);
+    const away = await asked(page);
+    await page.waitForTimeout(1000);
+    expect(await asked(page)).toBe(away);
+  });
+
+  test('a click pops a bubble and another fact comes in', async ({ page }) => {
+    await page.goto('/privacy-policy');
+    const band = page.getByRole('region', { name: 'Highlights' });
+    await expect.poll(() => band.locator('li[data-on]').count()).toBeGreaterThanOrEqual(5);
+    const before = await band.locator('li[data-on]').allTextContents();
+    const target = band.locator('li[data-on]').first();
+    const text = await target.textContent();
+    const box = await target.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(band.locator('li[data-on]', { hasText: text })).toHaveCount(0);
+    await expect.poll(async () => (await band.locator('li[data-on]').allTextContents()).filter((fact) => !before.includes(fact)).length)
+      .toBeGreaterThan(0);
+  });
+
+  test('with reduced motion it is a static list', async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await countFrames(page);
+    await page.goto('/privacy-policy');
+    await hydrated(page);
+    const band = page.getByRole('region', { name: 'Highlights' });
+    await page.waitForTimeout(2500);
+    for (const item of await band.getByRole('listitem').all()) await expect(item).toBeInViewport({ ratio: 1 });
+    await expect(band.getByRole('button')).toHaveCount(0);
+    await expect(band.locator('li[data-on]')).toHaveCount(0);
+    const count = await asked(page);
+    await page.waitForTimeout(500);
+    expect(await asked(page)).toBe(count);
+    await context.close();
+  });
 });
