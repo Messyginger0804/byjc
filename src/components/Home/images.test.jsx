@@ -21,7 +21,7 @@ afterEach(cleanup);
 const sources = (element) => [...render(element).container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
 const art = (list) => list.filter((src) => /(cyc|dsd2|serviceCollege)\./.test(src));
 
-describe('the three art images are imported as WebP', () => {
+describe('imported art is WebP', () => {
     it('on the home page', () => {
         const found = art([...sources(<OffTheClock />), ...sources(<Story />)]);
         expect(found).toHaveLength(3);
@@ -31,6 +31,7 @@ describe('the three art images are imported as WebP', () => {
     it('on the about page', () => {
         // The collages draw copies and crops sized for the page, so none of them loads the large art files.
         const found = [...timeline, ...community].flatMap((entry) => entry.images ?? []).map(({ src }) => String(src.src ?? src));
+        expect(found).toHaveLength(37);
         expect(art(found)).toEqual([]);
         for (const src of found) expect(src).toMatch(/assets\/images\/timeline\/[\w-]+\.webp$/);
     });

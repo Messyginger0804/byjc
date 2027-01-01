@@ -152,7 +152,9 @@ describe('About timeline', () => {
     expect(card.className).toContain('overflow-hidden');
     expect(card.className).toContain('items-start');
     expect(within(stage).getAllByRole('img').map((img) => img.getAttribute('alt'))).toEqual(cutouts.map((image) => image.alt));
-    expect(stage.querySelector('.collage-photo')).toBeNull();
+    const cutout = within(stage).getByRole('img', { name: cutouts[0].alt });
+    expect(cutout.className).toBe('collage-cut');
+    expect(cutout.closest('.collage-lead, .collage-tiles')).toBeNull();
     const framed = within(card).getByRole('img', { name: entry.images[1].alt });
     expect(framed.matches('.collage-tiles > img')).toBe(true);
     expect(framed.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
